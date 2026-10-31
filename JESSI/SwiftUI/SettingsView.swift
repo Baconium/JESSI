@@ -1076,6 +1076,7 @@ struct SettingsView: View {
     @State private var showresetplayitconfirmation: Bool = false
     @AppStorage("jessi.oldcoloreasteregg.imkeepingthislowercasebecauseroothatescamelcaseandheaddedthiseasteregg") private var showsystemstatuscolors: Bool = false
     @State private var showrooootmenu: Bool = false
+    @State private var showProSettings = false
     @State private var simulatormirrorbase: String = "https://crystall1ne.dev/cdn/amethyst-ios"
 
     private var isPresentingPlayitClaimSheet: Bool {
@@ -1865,6 +1866,18 @@ struct SettingsView: View {
             }
             
             Section(header: Text("Miscellaneous"), footer: Text(model.heapDescription)) {
+                Button(action: { showProSettings = true }) {
+                    HStack {
+                        Text("JESSI Pro")
+                        Spacer()
+                        Image(systemName: "chevron.right").foregroundColor(.secondary)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(PlainButtonStyle())
+                .normalizedSeparator()
+                .sheet(isPresented: $showProSettings) { ProSettingsView() }
+
                 if model.isMacCatalyst {
                     Button(action: {
                         model.cleanupStaleJVMProcessesForMac()

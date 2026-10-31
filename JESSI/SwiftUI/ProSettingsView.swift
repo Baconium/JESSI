@@ -1,0 +1,332 @@
+import SwiftUI
+import Combine
+import Security
+
+private func proBaseURL(_ value: String) -> URL? {
+    let text = value.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !text.contains("\\"), !text.unicodeScalars.contains(where: { CharacterSet.whitespacesAndNewlines.contains($0) || CharacterSet.controlCharacters.contains($0) }),
+          var parts = URLComponents(string: text), parts.scheme?.lowercased() == "https",
+          let host = parts.host, !host.isEmpty, parts.user == nil, parts.password == nil,
+          parts.query == nil, parts.fragment == nil,
+          parts.port.map({ (1...65535).contains($0) }) ?? true else { return nil }
+    let allowed = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
+    let path = parts.percentEncodedPath
+    let segments = path.split(separator: "/", omittingEmptySubsequences: false)
+    guard path.isEmpty || path.hasPrefix("/"),
+          segments.dropFirst().enumerated().allSatisfy({ index, segment in
+              (segment.isEmpty && index == segments.count - 2) ||
+              (!segment.isEmpty && segment != "." && segment != ".." && segment.unicodeScalars.allSatisfy { allowed.contains($0) })
+          }) else { return nil }
+    parts.scheme = "https"
+    parts.host = host.lowercased()
+    if parts.port == 443 { parts.port = nil }
+    parts.percentEncodedPath = path.hasSuffix("/") ? String(path.dropLast()) : path
+    return parts.url
+}
+
+private struct ProSession: Codable {
+    let server: String
+    let token: String
+}
+
+private enum ProKeychain {
+    static let query: [String: Any] = [
+        kSecClass as String: kSecClassGenericPassword,
+        kSecAttrService as String: "dev.jessi.pro.session",
+        kSecAttrAccount as String: "session"
+    ]
+
+    static func read() throws -> ProSession? {
+        var request = query
+        request[kSecReturnData as String] = true
+        request[kSecMatchLimit as String] = kSecMatchLimitOne
+        var result: CFTypeRef?
+        let status = SecItemCopyMatching(request as CFDictionary, &result)
+        if status == errSecItemNotFound { return nil }
+        guard status == errSecSuccess, let data = result as? Data else { throw storageError(status) }
+        return try JSONDecoder().decode(ProSession.self, from: data)
+    }
+
+    static func save(_ session: ProSession) throws {
+        let data = try JSONEncoder().encode(session)
+        let attributes: [String: Any] = [kSecValueData as String: data,
+                                          kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly]
+        var status = SecItemUpdate(query as CFDictionary, attributes as CFDictionary)
+        if status == errSecItemNotFound {
+            var item = query
+            attributes.forEach { item[$0.key] = $0.value }
+            status = SecItemAdd(item as CFDictionary, nil)
+        }
+        guard status == errSecSuccess else { throw storageError(status) }
+    }
+
+    static func delete() throws {
+        let status = SecItemDelete(query as CFDictionary)
+        guard status == errSecSuccess || status == errSecItemNotFound else { throw storageError(status) }
+    }
+
+    private static func storageError(_ status: OSStatus) -> NSError {
+        NSError(domain: "JESSIProKeychain", code: Int(status), userInfo: [NSLocalizedDescriptionKey: "Secure storage is unavailable (\(status)). Please try again."])
+    }
+}
+
+private final class ProRedirectBlocker: NSObject, URLSessionTaskDelegate {
+    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+        completionHandler(nil)
+    }
+}
+
+private struct ProAccount: Decodable {
+    let email: String
+    let device_limit: Int
+}
+private struct ProLogin: Decodable {
+    let token: String
+    let email: String
+    let device_limit: Int
+}
+private struct ProServerError: Decodable { let error: String }
+private struct ProSuccess: Decodable { let ok: Bool }
+
+private final class ProSettingsModel: ObservableObject {
+    @Published var server = UserDefaults.standard.string(forKey: "jessi.pro.server") ?? "https://baconium.dev/jessi/pro"
+    @Published var email = ""
+    @Published var password = ""
+    @Published var account: ProAccount?
+    @Published var signedIn = false
+    @Published var busy = false
+    @Published var message: String?
+    @Published var successMessage: String?
+    @Published var storageUnavailable = false
+    private var stored: ProSession?
+    private let redirectBlocker = ProRedirectBlocker()
+    private lazy var session: URLSession = {
+        let config = URLSessionConfiguration.ephemeral
+        config.urlCache = nil
+        config.httpCookieStorage = nil
+        config.urlCredentialStorage = nil
+        return URLSession(configuration: config, delegate: redirectBlocker, delegateQueue: nil)
+    }()
+
+    init() {
+        do {
+            stored = try ProKeychain.read()
+            if let stored = stored {
+                server = stored.server
+                signedIn = true
+            }
+        } catch {
+            storageUnavailable = true
+            message = "if you're seeing this, something went severly wrong lmao (go enable sep or some shit)"
+        }
+    }
+
+    func saveServer() {
+        guard !signedIn, !busy, !storageUnavailable, let url = proBaseURL(server) else { return }
+        server = url.absoluteString
+        UserDefaults.standard.set(url.absoluteString, forKey: "jessi.pro.server")
+    }
+
+    private func request(base: String, path: String, token: String?, body: Data? = nil,
+                         completion: @escaping (Result<Data, Error>) -> Void) {
+        guard let url = proBaseURL(base) else {
+            message = "enter valid url"
+            return
+        }
+        var request = URLRequest(url: url.appendingPathComponent("api").appendingPathComponent(path))
+        request.httpMethod = path == "me" ? "GET" : "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        if let token = token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        if let body = body {
+            request.httpBody = body
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        }
+        busy = true
+        message = nil
+        successMessage = nil
+        session.dataTask(with: request) { data, response, error in
+            DispatchQueue.main.async {
+                self.busy = false
+                if let error = error {
+                    completion(.failure(error))
+                    return
+                }
+                guard let http = response as? HTTPURLResponse else {
+                    completion(.failure(self.error("Invalid server response.")))
+                    return
+                }
+                if (200...299).contains(http.statusCode) {
+                    completion(.success(data ?? Data()))
+                } else {
+                    if http.statusCode == 401, let token = token, self.stored?.token == token, self.stored?.server == base {
+                        do {
+                            try ProKeychain.delete()
+                            self.stored = nil
+                            self.signedIn = false
+                            self.account = nil
+                        } catch {
+                            completion(.failure(error))
+                            return
+                        }
+                    }
+                    let detail = data.flatMap { try? JSONDecoder().decode(ProServerError.self, from: $0).error }
+                    let fallback = (300...399).contains(http.statusCode) ? "Redirects are not allowed. Configure the final HTTPS server URL." : "Server returned HTTP \(http.statusCode)."
+                    completion(.failure(self.error(detail ?? fallback)))
+                }
+            }
+        }.resume()
+    }
+
+    private func error(_ message: String) -> NSError {
+        NSError(domain: "JESSIPro", code: 1, userInfo: [NSLocalizedDescriptionKey: message])
+    }
+
+    func login() {
+        guard !busy, !storageUnavailable, stored == nil else { return }
+        guard let url = proBaseURL(server) else {
+            message = "enter valid url"
+            return
+        }
+        guard !email.isEmpty, !password.isEmpty else { message = "Enter your email and password."; return }
+        let body = try? JSONSerialization.data(withJSONObject: ["email": email, "password": password])
+        password = ""
+        guard let body = body else { message = "Unable to prepare sign-in."; return }
+        let base = url.absoluteString
+        server = base
+        request(base: base, path: "login", token: nil, body: body) { result in
+            do {
+                let login = try JSONDecoder().decode(ProLogin.self, from: result.get())
+                guard !login.token.isEmpty else { throw self.error("The server returned an empty token.") }
+                let saved = ProSession(server: base, token: login.token)
+                do {
+                    try ProKeychain.save(saved)
+                } catch {
+                    self.request(base: base, path: "logout", token: login.token) { result in
+                        switch result {
+                        case .success:
+                            self.message = "secure session state was unable to be saved, please sign in again"
+                        case .failure:
+                            self.message = "secure session state was unable to be saved or revoked, contact BaconMania (or whoever happens to be hosting your JESSI Pro instance)"
+                        }
+                    }
+                    return
+                }
+                self.stored = saved
+                self.signedIn = true
+                self.account = ProAccount(email: login.email, device_limit: login.device_limit)
+                UserDefaults.standard.set(saved.server, forKey: "jessi.pro.server")
+            } catch { self.message = error.localizedDescription }
+        }
+    }
+
+    func refresh() {
+        guard !busy, let stored = stored else { return }
+        request(base: stored.server, path: "me", token: stored.token) { result in
+            do { self.account = try JSONDecoder().decode(ProAccount.self, from: result.get()) }
+            catch { self.message = error.localizedDescription }
+        }
+    }
+
+    func logoutAllWithPassword() {
+        guard !busy, !storageUnavailable, stored == nil, !signedIn else { return }
+        message = nil
+        successMessage = nil
+        guard let url = proBaseURL(server) else {
+            password = ""
+            message = "enter valid url"
+            return
+        }
+        guard !email.isEmpty, !password.isEmpty else {
+            password = ""
+            message = "Enter your email and password."
+            return
+        }
+        let body = try? JSONSerialization.data(withJSONObject: ["email": email, "password": password])
+        password = ""
+        guard let body = body else { message = "Unable to prepare sign-out."; return }
+        let base = url.absoluteString
+        server = base
+        request(base: base, path: "logout-all-with-password", token: nil, body: body) { result in
+            do {
+                let response = try JSONDecoder().decode(ProSuccess.self, from: result.get())
+                guard response.ok else { throw self.error("The server did not confirm sign-out.") }
+                self.successMessage = "All devices signed out. You can now sign in."
+            } catch { self.message = error.localizedDescription }
+        }
+    }
+
+    func logout(all: Bool) {
+        guard !busy, let stored = stored else { return }
+        request(base: stored.server, path: all ? "logout-all" : "logout", token: stored.token) { result in
+            do {
+                _ = try result.get()
+                try ProKeychain.delete()
+                self.stored = nil
+                self.signedIn = false
+                self.account = nil
+                self.email = ""
+            } catch { self.message = error.localizedDescription }
+        }
+    }
+}
+
+struct ProSettingsView: View {
+    @Environment(\.presentationMode) private var presentationMode
+    @StateObject private var model = ProSettingsModel()
+    @State private var confirmAll = false
+
+    var body: some View {
+        NavigationView {
+            Form {
+                Section(header: Text("JESSI Pro URL"), footer: Text("unless you're self-hosting JESSI Pro, leave this alone")) {
+                    TextField("https://baconium.dev/jessi/pro", text: $model.server, onEditingChanged: { editing in
+                        if !editing { model.saveServer() }
+                    })
+                        .keyboardType(.URL)
+                        .autocapitalization(.none)
+                        .disableAutocorrection(true)
+                        .disabled(model.signedIn || model.busy || model.storageUnavailable)
+                }
+                if model.signedIn {
+                    Section(header: Text("Account")) {
+                        if let account = model.account {
+                            Text(account.email)
+                        }
+                        Button("Refresh account") { model.refresh() }.disabled(model.busy)
+                        Button("Sign out") { model.logout(all: false) }.disabled(model.busy)
+                        Button("Sign out all devices") { confirmAll = true }.foregroundColor(.red).disabled(model.busy)
+                    }
+                } else if !model.storageUnavailable {
+                    Section(header: Text("Authentication")) {
+                        TextField("Email", text: $model.email)
+                            .keyboardType(.emailAddress)
+                            .autocapitalization(.none)
+                            .disableAutocorrection(true)
+                            .textContentType(.username)
+                        SecureField("Password", text: $model.password).textContentType(.password)
+                        Button("Sign in") { model.login() }.disabled(model.busy)
+                        Button("Sign out all devices") { confirmAll = true }
+                            .foregroundColor(.red)
+                            .disabled(model.busy)
+                    }
+                    .disabled(model.busy)
+                }
+                if model.busy { ProgressView() }
+                if let message = model.message { Text(message).foregroundColor(.red) }
+                if let message = model.successMessage { Text(message).foregroundColor(.green) }
+            }
+            .navigationBarTitle("JESSI Pro", displayMode: .inline)
+            .navigationBarItems(trailing: Button("Done") { presentationMode.wrappedValue.dismiss() })
+            .onAppear { model.refresh() }
+            .onDisappear { model.password = ""; model.saveServer() }
+            .alert(isPresented: $confirmAll) {
+                Alert(title: Text("Sign out all devices?"), message: Text("This will log out all devices on your account"), primaryButton: .destructive(Text("Sign out all")) {
+                    if model.signedIn { model.logout(all: true) }
+                    else { model.logoutAllWithPassword() }
+                }, secondaryButton: .cancel { if !model.signedIn { model.password = "" } })
+            }
+        }
+        .navigationViewStyle(StackNavigationViewStyle())
+    }
+}

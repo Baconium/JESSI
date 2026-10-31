@@ -14,6 +14,7 @@
 		B1C0F700A1B2C3D4E5F60036 /* LaunchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1C0F700A1B2C3D4E5F6000A /* LaunchView.swift */; };
 		B1C0F700A1B2C3D4E5F60037 /* RootTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1C0F700A1B2C3D4E5F6000B /* RootTabView.swift */; };
 		B1C0F700A1B2C3D4E5F60038 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1C0F700A1B2C3D4E5F6000C /* SettingsView.swift */; };
+		B1C0F700A1B2C3D4E5F60801 /* ProSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1C0F700A1B2C3D4E5F60800 /* ProSettingsView.swift */; };
 		B1C0F700A1B2C3D4E5F60039 /* SwiftUIEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1C0F700A1B2C3D4E5F6000D /* SwiftUIEntry.swift */; };
 		B1C0F700A1B2C3D4E5F6003A /* JessiAppDelegate.m in Sources */ = {isa = PBXBuildFile; fileRef = B1C0F700A1B2C3D4E5F60011 /* JessiAppDelegate.m */; };
 		B1C0F700A1B2C3D4E5F6003B /* JessiJavaRunner.m in Sources */ = {isa = PBXBuildFile; fileRef = B1C0F700A1B2C3D4E5F60012 /* JessiJavaRunner.m */; };
@@ -157,6 +158,7 @@
 		B1C0F700A1B2C3D4E5F6000A /* LaunchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchView.swift; sourceTree = "<group>"; };
 		B1C0F700A1B2C3D4E5F6000B /* RootTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootTabView.swift; sourceTree = "<group>"; };
 		B1C0F700A1B2C3D4E5F6000C /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		B1C0F700A1B2C3D4E5F60800 /* ProSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProSettingsView.swift; sourceTree = "<group>"; };
 		B1C0F700A1B2C3D4E5F6000D /* SwiftUIEntry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwiftUIEntry.swift; sourceTree = "<group>"; };
 		B1C0F700A1B2C3D4E5F60010 /* JessiAppDelegate.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = JessiAppDelegate.h; sourceTree = "<group>"; };
 		B1C0F700A1B2C3D4E5F60011 /* JessiAppDelegate.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = JessiAppDelegate.m; sourceTree = "<group>"; };
@@ -350,6 +352,7 @@
 				B1C0F700A1B2C3D4E5F60023 /* TunnelingView.swift */,
 				B1C0F700A1B2C3D4E5F6000B /* RootTabView.swift */,
 				B1C0F700A1B2C3D4E5F6000C /* SettingsView.swift */,
+				B1C0F700A1B2C3D4E5F60800 /* ProSettingsView.swift */,
 				B1C0F700A1B2C3D4E5F60050 /* ServerProperties.swift */,
 				B1C0F700A1B2C3D4E5F6000D /* SwiftUIEntry.swift */,
 			);
@@ -645,6 +648,7 @@
 				B1C0F700A1B2C3D4E5F60047 /* TunnelingView.swift in Sources */,
 				B1C0F700A1B2C3D4E5F60037 /* RootTabView.swift in Sources */,
 				B1C0F700A1B2C3D4E5F60038 /* SettingsView.swift in Sources */,
+				B1C0F700A1B2C3D4E5F60801 /* ProSettingsView.swift in Sources */,
 				B1C0F700A1B2C3D4E5F60051 /* ServerProperties.swift in Sources */,
 				B1C0F700A1B2C3D4E5F60039 /* SwiftUIEntry.swift in Sources */,
 			);

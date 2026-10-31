@@ -24,6 +24,7 @@ patch_icache.sh
 
 # logs
 *.log
+/logs
 
 # misc
 Amethyst-iOS/
