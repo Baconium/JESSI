@@ -1,0 +1,82 @@
+{"is_simulated":1,"app_name":"MobileSafari","timestamp":"2026-10-20 13:26:01.00 -0700","app_version":"26.0","slice_uuid":"e6d18631-1395-34ae-a297-5c8a2d33adcf","build_version":"8622.1.22.10.9","platform":2,"bundleID":"com.apple.mobilesafari","share_with_app_devs":0,"is_first_party":1,"bug_type":"308","os_version":"iPhone OS 26.0 (23A341)","roots_installed":0,"name":"MobileSafari","incident_id":"213CBCEF-1441-4A15-A8FF-75140F9424C7"}
+{
+  "uptime" : 40000,
+  "procRole" : "Unspecified",
+  "version" : 2,
+  "userID" : 501,
+  "deployVersion" : 210,
+  "modelCode" : "iPhone13,1",
+  "coalitionID" : 644,
+  "osVersion" : {
+    "isEmbedded" : true,
+    "train" : "iPhone OS 26.0",
+    "releaseType" : "User",
+    "build" : "23A341"
+  },
+  "captureTime" : "2026-10-20 13:26:01.7550 -0700",
+  "codeSigningMonitor" : 1,
+  "incident" : "213CBCEF-1441-4A15-A8FF-75140F9424C7",
+  "pid" : 416,
+  "translated" : false,
+  "cpuType" : "ARM-64",
+  "roots_installed" : 0,
+  "bug_type" : "308",
+  "procStartAbsTime" : 1262371334,
+  "procName" : "MobileSafari",
+  "procPath" : "\/private\/var\/containers\/Bundle\/Application\/2E3FA72F-8E0F-4057-B1D1-6C07DA69CD2F\/MobileSafari.app\/MobileSafari",
+  "bundleInfo" : {"CFBundleShortVersionString":"26.0","CFBundleVersion":"8622.1.22.10.9","CFBundleIdentifier":"com.apple.mobilesafari"},
+  "storeInfo" : {"deviceIdentifierForVendor":"9A47DDDF-3CE9-4E8D-8180-DB472949DE40"},
+  "parentPid" : 1,
+  "coalitionName" : "com.apple.mobilesafari",
+  "crashReporterKey" : "1227ed79dde7caec7e695e7fa809ac41dbbc6d77",
+  "developerMode" : 1,
+  "bootProgressRegister" : "0x20800004",
+  "wasUnlockedSinceBoot" : 1,
+  "isLocked" : 0,
+  "codeSigningValidationCategory" : 0,
+  "codeSigningTrustLevel" : 0,
+  "bootSessionUUID" : "A26390A6-6BFB-47F1-A451-4A08309B437F",
+  "basebandVersion" : "6.02.03",
+  "isLightWeightCorpse" : 1,
+  "exception" : {"codes":"0x600000000000001f, 0x0000000000000000","reason":0,"message":"namespc 31 reason_code 0x0000000000000000","subtype":"GUARD_TYPE_USER","type":"EXC_GUARD","rawCodes":[6917529027641081887,0],"namespc":31},
+  "termination" : {"namespace":"WEBKIT","flags":518,"code":0},
+  "faultingThread" : 0,
+  "threads" : [{"id":6240,"frames":[{"imageOffset":2867308908,"imageIndex":0},{"imageOffset":752528,"imageIndex":0},{"imageOffset":748932,"imageIndex":0},{"imageOffset":747844,"imageIndex":0},{"imageOffset":634124,"imageIndex":0},{"imageOffset":619748,"imageIndex":0},{"imageOffset":1398992780,"imageIndex":0},{"imageOffset":2487661444,"imageIndex":0},{"imageOffset":2487662580,"imageIndex":0},{"imageOffset":2487706740,"imageIndex":0},{"imageOffset":2487701200,"imageIndex":0},{"imageOffset":2487697600,"imageIndex":0},{"imageOffset":494172764,"imageIndex":0},{"imageOffset":498150008,"imageIndex":0},{"imageOffset":498142392,"imageIndex":0},{"imageOffset":492534540,"imageIndex":0},{"imageOffset":505062688,"imageIndex":0},{"imageOffset":498659844,"imageIndex":0},{"imageOffset":487390440,"imageIndex":0},{"imageOffset":487315512,"imageIndex":0},{"imageOffset":487380844,"imageIndex":0},{"imageOffset":399344252,"imageIndex":0},{"imageOffset":399343668,"imageIndex":0},{"imageOffset":51311152,"imageIndex":0},{"imageOffset":51311012,"imageIndex":0},{"imageOffset":51170412,"imageIndex":0},{"imageOffset":50997424,"imageIndex":0},{"imageOffset":50994244,"imageIndex":0},{"imageOffset":2722604184,"imageIndex":0},{"imageOffset":144821724,"imageIndex":0},{"imageOffset":144448268,"imageIndex":0},{"imageOffset":2486283168,"imageIndex":0},{"imageOffset":1158696,"imageIndex":0}],"threadState":{"x":[{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0}],"flavor":"ARM_THREAD_STATE64","lr":{"value":0},"cpsr":{"value":0},"fp":{"value":0},"sp":{"value":0},"esr":{"value":0},"pc":{"value":0,"matchesCrashFrame":0},"far":{"value":0}}}],
+  "usedImages" : [
+  {
+    "size" : 4737256708,
+    "source" : "S",
+    "base" : 6442450944,
+    "uuid" : "e3454415-afad-3fed-9585-c939cbcb20ed"
+  }
+],
+  "legacyInfo" : {
+  "threadTriggered" : {
+
+  }
+},
+  "trialInfo" : {
+  "rollouts" : [
+    {
+      "rolloutId" : "64628732bf2f5257dedc8988",
+      "factorPackIds" : [
+
+      ],
+      "deploymentId" : 240000001
+    },
+    {
+      "rolloutId" : "64b21a7351cbb02ce3442e4e",
+      "factorPackIds" : [
+        "6647f0f7b6a75d3dc32993e7"
+      ],
+      "deploymentId" : 240000042
+    }
+  ],
+  "experiments" : [
+
+  ]
+},
+  "reportNotes" : [
+  "PC register does not match crashing frame (0x0 vs 0x22AE7A96C)"
+]
+}

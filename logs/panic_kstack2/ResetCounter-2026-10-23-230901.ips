@@ -1,0 +1,11 @@
+{"os_version":"iPhone OS 26.0 (23A341)","bug_type":"115","timestamp":"2026-10-23 23:09:01.00 -0700","name":"Reset count","roots_installed":0,"incident_id":"63681D0E-C8EA-467A-9F23-9B5D9A9CD969"}
+Incident Identifier: 63681D0E-C8EA-467A-9F23-9B5D9A9CD969
+CrashReporter Key:   1227ed79dde7caec7e695e7fa809ac41dbbc6d77
+Date: 2026-10-23 23:09:01.07 -0700
+Reset count: 1
+Boot failure count: 0
+Boot faults: rst wdog,reset_in_1
+Boot stage: 0x0
+Boot app: 676199016
+socId: 8101
+socRevision: 11

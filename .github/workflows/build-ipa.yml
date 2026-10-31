@@ -97,6 +97,14 @@ jobs:
 
           if [[ "$JESSI_LDID_SIGN" == "1" ]]; then
             ldid -S"$JESSI_LDID_ENTITLEMENTS" "$DEST_APP/$APP_NAME"
+            for appex in "$DEST_APP"/PlugIns/*.appex; do
+              [[ -d "$appex" ]] || continue
+              appex_bin="$appex/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$appex/Info.plist")"
+              case "$(basename "$appex")" in
+                JESSIWorker.appex) ldid -S"$PROJECT_DIR/JESSI/Worker/JessiWorker.entitlements" "$appex_bin" ;;
+                *) ldid -S "$appex_bin" ;;
+              esac
+            done
           fi
 
           mkdir -p "$DIST_DIR"

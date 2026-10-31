@@ -1,0 +1,327 @@
+{"restore_payload_version":"Unknown","restore_type":"OTAUpdate","os_version":"23A341","itunes_version":"23A341","bug_type":"183","restore_error":"78","name":"iPhoneRestore"}
+2001bf200 : initializing new submission queue
+2001bf200 : MSU running in normal env
+16dc7f000 : submitEventsInBackground running
+16dc7f000 : -[UMEventRecorder _supportDirectoryWithMountPoint:]: mountPoint is nil...Using /var/MobileSoftwareUpdate as the mountPoint
+2001bf200 : is_first_boot_after_update: is first boot: NO
+2001bf200 : retrieve_previous_update_state: found previous update state MSUPreviousUpdateState=1
+2001bf200 : is_first_boot_after_update: is first boot: NO
+16dc7f000 : -[UMEventRecorder submitEventsInBackground:withOptions:]_block_invoke: Previously submitted events will NOT BE resubmitted
+
+2001bf200 : hw.osenvironment = ''
+2001bf200 : Detected BootedOS environment (hw.osenvironment=<empty>)
+2001bf200 : Successfully saved booted os state
+16dd97000 : Client softwareupdateservicesd[498] does not have the 'com.apple.private.softwareupdated-helpers' entitlement
+16dd97000 : Using OS prepare calculation because MSUBrain is not loaded
+16dd97000 : Returning non-snapshot preparation size
+16dd97000 : nonsnapshot preparation size XXXX>>>>>>0 (310 MB)
+16dd97000 : 
+get_nonsnapshot_preparation_size():
++ 310 MB update_attributes["InstallationSize"] (string)
+-----
+  310 MB
+16dd97000 : Also returning snapshot prepare size
+16dd97000 : cryptex size requirementXXXX>>>>>>11 (6311 MB)
+16dd97000 : 
+cryptex_size_requirement_for_update_type(msu_update_type_snapshot):
+    19 MB update_attributes["CryptexSizeInfo"][0(cryptex-app)]["CryptexSize"] * 1.2
++ 6292 MB update_attributes["CryptexSizeInfo"][1(cryptex-system-arm64e)]["CryptexSize"] * 1.2
+------
+  6311 MB
+16dd97000 : snapshot preparation size (mastered) XXXX>>>>>>890 (9973 MB)
+16dd97000 : 
+get_snapshot_preparation_size():
+  3661 MB update_attributes["InstallationSize-Snapshot"] (string)
++ 6311 MB cryptex_size_requirement_for_update_type(msu_update_type_snapshot)
+------
+  9972 MB
+16dd97000 : Using OS apply calculation because MSUBrain is not loaded
+16dd97000 : Returning non-snapshot apply size
+16dd97000 : cryptex size requirementXXXX>>>>>>79 (6429 MB)
+16dd97000 : 
+cryptex_size_requirement_for_update_type(msu_update_type_legacy):
+    19 MB update_attributes["CryptexSizeInfo"][0(cryptex-app)]["CryptexSize"] * 1.2
+    33 MB update_attributes["CryptexSizeInfo"][0(cryptex-app)]["CryptexSizeDelta"]
+  6292 MB update_attributes["CryptexSizeInfo"][1(cryptex-system-arm64e)]["CryptexSize"] * 1.2
++   85 MB update_attributes["CryptexSizeInfo"][1(cryptex-system-arm64e)]["CryptexSizeDelta"]
+------
+  6429 MB
+16dd97000 : Sealing requires 306 MiB overhead
+16dd97000 : Minimum system partition is 8242855936 (7861 MB)
+16dd97000 : System partition padding is 1342177280 (1280 MB)
+16dd97000 : System partition firmware is 126877696 (121 MB)
+16dd97000 : APFS system volume is using 7557214208 (7207 MB)
+16dd97000 : Checking for overprovisioning volume
+16dd97000 : Failed to get container path. Unable to check for overprovisioning volume
+16dd97000 : Checking for overprovisioning file
+16dd97000 : nand is not overprovisioned
+16dd97000 : Use of APFSIOC_GET_PREALLOCATE_MIN_SPACE is not expressly disallowed by asset attributes
+16dd97000 : 8790 MB reserve file will be needed (non-snapshot)
+16dd97000 : preallocating a 8790 MB reserve file will require an additional 1698 MB of free space
+16dd97000 : free space required is 11418701824 (10889 MB)
+16dd97000 : 
+get_nonsnapshot_apply_and_reserve_sizes():
+    300 MB UPDATE_PARTITION_SIZE * 2
+    100 MB UPDATE_APFS_RESERVE
+   1280 MB systemPartitionPadding = get_system_partition_padding()
+   6429 MB cryptex_size_requirement_for_update_type(msu_update_type_legacy)
+    306 MB update_attributes["SystemVolumeSealingOverhead"]
+    121 MB RCGetSystemPartitionExtrasSizeForDevice()
+   7861 MB update_attributes["ActualMinimumSystemPartition"]
+  -7207 MB -currentSystemPartitionSize (getattrlist)
++  1698 MB get_apfs_preallocate_min(8790 MB)
+-------
+  10888 MB
+16dd97000 : Also returning snapshot apply size
+16dd97000 : Sealing requires 306 MiB overhead
+16dd97000 : Use of APFSIOC_GET_PREALLOCATE_MIN_SPACE is not expressly disallowed by asset attributes
+16dd97000 : 306 MB reserve file will be needed (snapshot)
+16dd97000 : preallocating a 306 MB reserve file will require an additional 171 MB of free space
+16dd97000 : snapshot application size XXXX>>>>>>8 (877 MB)
+16dd97000 : 
+get_snapshot_apply_and_reserve_sizes():
+  400 MB 2*UPDATE_PARTITION_SIZE + UPDATE_APFS_RESERVE
+  306 MB update_attributes["SystemVolumeSealingOverhead"]
++ 171 MB get_apfs_preallocate_min(306 MB)
+-----
+  877 MB
+16dd97000 : Using OS prepare calculation because MSUBrain is not loaded
+16dd97000 : Returning non-snapshot preparation size
+16dd97000 : nonsnapshot preparation size : 0 (0 MB)
+16dd97000 : 
+get_nonsnapshot_preparation_size():
++ 0 MB update_attributes["InstallationSize"] (string)
+---
+  0 MB
+16dd97000 : Also returning snapshot prepare size
+16dd97000 : cryptex size requirementXXXX>>>>>>11 (6311 MB)
+16dd97000 : 
+cryptex_size_requirement_for_update_type(msu_update_type_snapshot):
+    19 MB update_attributes["CryptexSizeInfo"][0(cryptex-app)]["CryptexSize"] * 1.2
++ 6292 MB update_attributes["CryptexSizeInfo"][1(cryptex-system-arm64e)]["CryptexSize"] * 1.2
+------
+  6311 MB
+16dd97000 : snapshot preparation size (mastered) XXXX>>>>>>613 (10144 MB)
+16dd97000 : 
+get_snapshot_preparation_size():
+  3832 MB update_attributes["InstallationSize-Snapshot"] (string)
++ 6311 MB cryptex_size_requirement_for_update_type(msu_update_type_snapshot)
+------
+ 10143 MB
+16dd97000 : Using OS apply calculation because MSUBrain is not loaded
+16dd97000 : Returning non-snapshot apply size
+16dd97000 : cryptex size requirementXXXX>>>>>>11 (6311 MB)
+16dd97000 : 
+cryptex_size_requirement_for_update_type(msu_update_type_legacy):
+    19 MB update_attributes["CryptexSizeInfo"][0(cryptex-app)]["CryptexSize"] * 1.2
++ 6292 MB update_attributes["CryptexSizeInfo"][1(cryptex-system-arm64e)]["CryptexSize"] * 1.2
+------
+  6311 MB
+16dd97000 : Sealing requires 306 MiB overhead
+16dd97000 : Minimum system partition is 8960081920 (8545 MB)
+16dd97000 : System partition padding is 1342177280 (1280 MB)
+16dd97000 : System partition firmware is 126877696 (121 MB)
+16dd97000 : APFS system volume is using 7557214208 (7207 MB)
+16dd97000 : Checking for overprovisioning volume
+16dd97000 : Failed to get container path. Unable to check for overprovisioning volume
+16dd97000 : Checking for overprovisioning file
+16dd97000 : nand is not overprovisioned
+16dd97000 : Use of APFSIOC_GET_PREALLOCATE_MIN_SPACE is not expressly disallowed by asset attributes
+16dd97000 : 9356 MB reserve file will be needed (non-snapshot)
+16dd97000 : preallocating a 9356 MB reserve file will require an additional 1800 MB of free space
+16dd97000 : free space required is 12119027712 (11557 MB)
+16dd97000 : 
+get_nonsnapshot_apply_and_reserve_sizes():
+    300 MB UPDATE_PARTITION_SIZE * 2
+    100 MB UPDATE_APFS_RESERVE
+   1280 MB systemPartitionPadding = get_system_partition_padding()
+   6311 MB cryptex_size_requirement_for_update_type(msu_update_type_legacy)
+    306 MB update_attributes["SystemVolumeSealingOverhead"]
+    121 MB RCGetSystemPartitionExtrasSizeForDevice()
+   8545 MB update_attributes["ActualMinimumSystemPartition"]
+  -7207 MB -currentSystemPartitionSize (getattrlist)
++  1800 MB get_apfs_preallocate_min(9356 MB)
+-------
+  11556 MB
+16dd97000 : Also returning snapshot apply size
+16dd97000 : Sealing requires 306 MiB overhead
+16dd97000 : Use of APFSIOC_GET_PREALLOCATE_MIN_SPACE is not expressly disallowed by asset attributes
+16dd97000 : 306 MB reserve file will be needed (snapshot)
+16dd97000 : preallocating a 306 MB reserve file will require an additional 171 MB of free space
+16dd97000 : snapshot application size XXXX>>>>>>8 (877 MB)
+16dd97000 : 
+get_snapshot_apply_and_reserve_sizes():
+  400 MB 2*UPDATE_PARTITION_SIZE + UPDATE_APFS_RESERVE
+  306 MB update_attributes["SystemVolumeSealingOverhead"]
++ 171 MB get_apfs_preallocate_min(306 MB)
+-----
+  877 MB
+16dd97000 : Using OS prepare calculation because MSUBrain is not loaded
+16dd97000 : Returning non-snapshot preparation size
+16dd97000 : nonsnapshot preparation size XXXX>>>>>>8 (298 MB)
+16dd97000 : 
+get_nonsnapshot_preparation_size():
++ 298 MB update_attributes["InstallationSize"] (string)
+-----
+  298 MB
+16dd97000 : Also returning snapshot prepare size
+16dd97000 : cryptex size requirementXXXX>>>>>>89 (5510 MB)
+16dd97000 : 
+cryptex_size_requirement_for_update_type(msu_update_type_snapshot):
+    16 MB update_attributes["CryptexSizeInfo"][0(cryptex-app)]["CryptexSize"] * 1.2
++ 5493 MB update_attributes["CryptexSizeInfo"][1(cryptex-system-arm64e)]["CryptexSize"] * 1.2
+------
+  5509 MB
+16dd97000 : snapshot preparation size (mastered) XXXX>>>>>>73 (8833 MB)
+16dd97000 : 
+get_snapshot_preparation_size():
+  3323 MB update_attributes["InstallationSize-Snapshot"] (string)
++ 5510 MB cryptex_size_requirement_for_update_type(msu_update_type_snapshot)
+------
+  8833 MB
+16dd97000 : Using OS apply calculation because MSUBrain is not loaded
+16dd97000 : Returning non-snapshot apply size
+16dd97000 : cryptex size requirementXXXX>>>>>>25 (5621 MB)
+16dd97000 : 
+cryptex_size_requirement_for_update_type(msu_update_type_legacy):
+    16 MB update_attributes["CryptexSizeInfo"][0(cryptex-app)]["CryptexSize"] * 1.2
+    33 MB update_attributes["CryptexSizeInfo"][0(cryptex-app)]["CryptexSizeDelta"]
+  5493 MB update_attributes["CryptexSizeInfo"][1(cryptex-system-arm64e)]["CryptexSize"] * 1.2
++   78 MB update_attributes["CryptexSizeInfo"][1(cryptex-system-arm64e)]["CryptexSizeDelta"]
+------
+  5620 MB
+16dd97000 : Sealing requires 226 MiB overhead
+16dd97000 : Minimum system partition is 7769948160 (7410 MB)
+16dd97000 : System partition padding is 1342177280 (1280 MB)
+16dd97000 : System partition firmware is 126877696 (121 MB)
+16dd97000 : APFS system volume is using 7557214208 (7207 MB)
+16dd97000 : Checking for overprovisioning volume
+16dd97000 : Failed to get container path. Unable to check for overprovisioning volume
+16dd97000 : Checking for overprovisioning file
+16dd97000 : nand is not overprovisioned
+16dd97000 : Use of APFSIOC_GET_PREALLOCATE_MIN_SPACE is not expressly disallowed by asset attributes
+16dd97000 : 7451 MB reserve file will be needed (non-snapshot)
+16dd97000 : preallocating a 7451 MB reserve file will require an additional 1457 MB of free space
+16dd97000 : free space required is 9761181696 (9308 MB)
+16dd97000 : 
+get_nonsnapshot_apply_and_reserve_sizes():
+    300 MB UPDATE_PARTITION_SIZE * 2
+    100 MB UPDATE_APFS_RESERVE
+   1280 MB systemPartitionPadding = get_system_partition_padding()
+   5621 MB cryptex_size_requirement_for_update_type(msu_update_type_legacy)
+    226 MB update_attributes["SystemVolumeSealingOverhead"]
+    121 MB RCGetSystemPartitionExtrasSizeForDevice()
+   7410 MB update_attributes["ActualMinimumSystemPartition"]
+  -7207 MB -currentSystemPartitionSize (getattrlist)
++  1457 MB get_apfs_preallocate_min(7451 MB)
+-------
+   9308 MB
+16dd97000 : Also returning snapshot apply size
+16dd97000 : Sealing requires 226 MiB overhead
+16dd97000 : Use of APFSIOC_GET_PREALLOCATE_MIN_SPACE is not expressly disallowed by asset attributes
+16dd97000 : 226 MB reserve file will be needed (snapshot)
+16dd97000 : preallocating a 226 MB reserve file will require an additional 157 MB of free space
+16dd97000 : snapshot application size XXXX>>>>>>2 (783 MB)
+16dd97000 : 
+get_snapshot_apply_and_reserve_sizes():
+  400 MB 2*UPDATE_PARTITION_SIZE + UPDATE_APFS_RESERVE
+  226 MB update_attributes["SystemVolumeSealingOverhead"]
++ 157 MB get_apfs_preallocate_min(226 MB)
+-----
+  783 MB
+16dd97000 : Using OS prepare calculation because MSUBrain is not loaded
+16dd97000 : Returning non-snapshot preparation size
+16dd97000 : nonsnapshot preparation size : 0 (0 MB)
+16dd97000 : 
+get_nonsnapshot_preparation_size():
++ 0 MB update_attributes["InstallationSize"] (string)
+---
+  0 MB
+16dd97000 : Also returning snapshot prepare size
+16dd97000 : cryptex size requirementXXXX>>>>>>89 (5510 MB)
+16dd97000 : 
+cryptex_size_requirement_for_update_type(msu_update_type_snapshot):
+    16 MB update_attributes["CryptexSizeInfo"][0(cryptex-app)]["CryptexSize"] * 1.2
++ 5493 MB update_attributes["CryptexSizeInfo"][1(cryptex-system-arm64e)]["CryptexSize"] * 1.2
+------
+  5509 MB
+16dd97000 : snapshot preparation size (mastered) XXXX>>>>>>18 (8930 MB)
+16dd97000 : 
+get_snapshot_preparation_size():
+  3419 MB update_attributes["InstallationSize-Snapshot"] (string)
++ 5510 MB cryptex_size_requirement_for_update_type(msu_update_type_snapshot)
+------
+  8929 MB
+16dd97000 : Using OS apply calculation because MSUBrain is not loaded
+16dd97000 : Returning non-snapshot apply size
+16dd97000 : cryptex size requirementXXXX>>>>>>89 (5510 MB)
+16dd97000 : 
+cryptex_size_requirement_for_update_type(msu_update_type_legacy):
+    16 MB update_attributes["CryptexSizeInfo"][0(cryptex-app)]["CryptexSize"] * 1.2
++ 5493 MB update_attributes["CryptexSizeInfo"][1(cryptex-system-arm64e)]["CryptexSize"] * 1.2
+------
+  5509 MB
+16dd97000 : Sealing requires 226 MiB overhead
+16dd97000 : Minimum system partition is 8476688384 (8084 MB)
+16dd97000 : System partition padding is 1342177280 (1280 MB)
+16dd97000 : System partition firmware is 126877696 (121 MB)
+16dd97000 : APFS system volume is using 7557214208 (7207 MB)
+16dd97000 : Checking for overprovisioning volume
+16dd97000 : Failed to get container path. Unable to check for overprovisioning volume
+16dd97000 : Checking for overprovisioning file
+16dd97000 : nand is not overprovisioned
+16dd97000 : Use of APFSIOC_GET_PREALLOCATE_MIN_SPACE is not expressly disallowed by asset attributes
+16dd97000 : 8014 MB reserve file will be needed (non-snapshot)
+16dd97000 : preallocating a 8014 MB reserve file will require an additional 1559 MB of free space
+16dd97000 : free space required is 10457808896 (9973 MB)
+16dd97000 : 
+get_nonsnapshot_apply_and_reserve_sizes():
+    300 MB UPDATE_PARTITION_SIZE * 2
+    100 MB UPDATE_APFS_RESERVE
+   1280 MB systemPartitionPadding = get_system_partition_padding()
+   5510 MB cryptex_size_requirement_for_update_type(msu_update_type_legacy)
+    226 MB update_attributes["SystemVolumeSealingOverhead"]
+    121 MB RCGetSystemPartitionExtrasSizeForDevice()
+   8084 MB update_attributes["ActualMinimumSystemPartition"]
+  -7207 MB -currentSystemPartitionSize (getattrlist)
++  1559 MB get_apfs_preallocate_min(8014 MB)
+-------
+   9973 MB
+16dd97000 : Also returning snapshot apply size
+16dd97000 : Sealing requires 226 MiB overhead
+16dd97000 : Use of APFSIOC_GET_PREALLOCATE_MIN_SPACE is not expressly disallowed by asset attributes
+16dd97000 : 226 MB reserve file will be needed (snapshot)
+16dd97000 : preallocating a 226 MB reserve file will require an additional 157 MB of free space
+16dd97000 : snapshot application size XXXX>>>>>>2 (783 MB)
+16dd97000 : 
+get_snapshot_apply_and_reserve_sizes():
+  400 MB 2*UPDATE_PARTITION_SIZE + UPDATE_APFS_RESERVE
+  226 MB update_attributes["SystemVolumeSealingOverhead"]
++ 157 MB get_apfs_preallocate_min(226 MB)
+-----
+  783 MB
+2079fb200 : MSU running in normal env
+2079fb200 : initializing new event recorder with options: (null)
+2079fb200 : start
+2079fb200 : Using NVRAM dictionary from IODeviceTree since there is no key for ota-uuid in there
+
+2079fb200 : Permanent update volume present..supportDir will be placed there
+2079fb200 : -[UMEventRecorder _supportDirectoryWithMountPoint:]: mountPoint is nil...Using /var/MobileSoftwareUpdate as the mountPoint
+2079fb200 : <UMEventRecorder: 0x1051d7f30>: initializing event recorder with systemMountPoint: (null)
+2079fb200 : <UMEventRecorder: 0x1051d7f30>: initializing event recorder with dataMountPoint: (null)
+2079fb200 : <UMEventRecorder: 0x1051d7f30>: initializing event recorder with updateMountPoint: (null)
+2079fb200 : <UMEventRecorder: 0x1051d7f30>: initializing event recorder with nvramPath: (null)
+2079fb200 : <UMEventRecorder: 0x1051d7f30>: initializing event recorder with targetOSVersion: (null)
+2079fb200 : <UMEventRecorder: 0x1051d7f30>: initializing event recorder with context: (null)
+2079fb200 : <UMEventRecorder: 0x1051d7f30>: initializing event recorder with baseServerURL: (null)
+2079fb200 : <UMEventRecorder: 0x1051d7f30>: initializing event recorder with uuid: (null)
+2079fb200 : MSU running in normal env
+2079fb200 : Attempting to gather analytics data for phase : UpdateFinished
+2079fb200 : add_persistent_target_volume_metrics: nothing to do.
+2079fb200 : Additional analytics data is {
+}
+2079fb200 : InstallInProgressAfterApply is false
+
+2079fb200 : ignoring call to recordPostUpdateEvent when no install is in progress or we haven't performed the apply operation
+2079fb200 : retrieve_previous_update_state: found previous update state MSUPreviousUpdateState=1
+2079fb200 : MobileSoftwareUpdateErrorDomain error 78 - Update finish took too long since apply finish event

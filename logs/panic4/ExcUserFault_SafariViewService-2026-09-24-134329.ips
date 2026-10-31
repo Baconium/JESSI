@@ -1,0 +1,82 @@
+{"is_simulated":1,"app_name":"SafariViewService","timestamp":"2026-09-24 13:43:29.00 -0700","app_version":"26.0","slice_uuid":"f4a5fce9-2e11-343a-b133-6c2fa0a766b0","build_version":"8622.1.22.10.9","platform":2,"bundleID":"com.apple.SafariViewService","share_with_app_devs":0,"is_first_party":1,"bug_type":"308","os_version":"iPhone OS 26.0 (23A341)","roots_installed":0,"name":"SafariViewService","incident_id":"EAA700FF-C422-4D5C-9CBF-F8444D252D44"}
+{
+  "uptime" : 35000,
+  "procRole" : "Unspecified",
+  "version" : 2,
+  "userID" : 501,
+  "deployVersion" : 210,
+  "modelCode" : "iPhone13,1",
+  "coalitionID" : 776,
+  "osVersion" : {
+    "isEmbedded" : true,
+    "train" : "iPhone OS 26.0",
+    "releaseType" : "User",
+    "build" : "23A341"
+  },
+  "captureTime" : "2026-09-24 13:43:29.0078 -0700",
+  "codeSigningMonitor" : 1,
+  "incident" : "EAA700FF-C422-4D5C-9CBF-F8444D252D44",
+  "pid" : 592,
+  "translated" : false,
+  "cpuType" : "ARM-64",
+  "roots_installed" : 0,
+  "bug_type" : "308",
+  "procStartAbsTime" : 833196522513,
+  "procName" : "SafariViewService",
+  "procPath" : "\/Applications\/SafariViewService.app\/SafariViewService",
+  "bundleInfo" : {"CFBundleShortVersionString":"26.0","CFBundleVersion":"8622.1.22.10.9","CFBundleIdentifier":"com.apple.SafariViewService"},
+  "storeInfo" : {"deviceIdentifierForVendor":"9A47DDDF-3CE9-4E8D-8180-DB472949DE40"},
+  "parentPid" : 1,
+  "coalitionName" : "com.apple.SafariViewService",
+  "crashReporterKey" : "1227ed79dde7caec7e695e7fa809ac41dbbc6d77",
+  "developerMode" : 1,
+  "bootProgressRegister" : "0x20800004",
+  "wasUnlockedSinceBoot" : 1,
+  "isLocked" : 0,
+  "codeSigningValidationCategory" : 0,
+  "codeSigningTrustLevel" : 0,
+  "bootSessionUUID" : "9078BDE2-C399-4C2F-BCC5-9E2567342B85",
+  "basebandVersion" : "6.02.03",
+  "isLightWeightCorpse" : 1,
+  "exception" : {"codes":"0x600000000000001f, 0x0000000000000000","reason":0,"message":"namespc 31 reason_code 0x0000000000000000","subtype":"GUARD_TYPE_USER","type":"EXC_GUARD","rawCodes":[6917529027641081887,0],"namespc":31},
+  "termination" : {"namespace":"WEBKIT","flags":518,"code":0},
+  "faultingThread" : 0,
+  "threads" : [{"id":150269,"frames":[{"imageOffset":2867308908,"imageIndex":0},{"imageOffset":752528,"imageIndex":0},{"imageOffset":748932,"imageIndex":0},{"imageOffset":747844,"imageIndex":0},{"imageOffset":634124,"imageIndex":0},{"imageOffset":619748,"imageIndex":0},{"imageOffset":1398992780,"imageIndex":0},{"imageOffset":1398993708,"imageIndex":0},{"imageOffset":983947996,"imageIndex":0},{"imageOffset":984053740,"imageIndex":0},{"imageOffset":983983208,"imageIndex":0},{"imageOffset":983985988,"imageIndex":0},{"imageOffset":984028140,"imageIndex":0},{"imageOffset":984026340,"imageIndex":0},{"imageOffset":1575842744,"imageIndex":0},{"imageOffset":1575839936,"imageIndex":0}],"threadState":{"x":[{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0}],"flavor":"ARM_THREAD_STATE64","lr":{"value":0},"cpsr":{"value":0},"fp":{"value":0},"sp":{"value":0},"esr":{"value":0},"pc":{"value":0,"matchesCrashFrame":0},"far":{"value":0}}}],
+  "usedImages" : [
+  {
+    "size" : 4737256708,
+    "source" : "S",
+    "base" : 6442450944,
+    "uuid" : "e3454415-afad-3fed-9585-c939cbcb20ed"
+  }
+],
+  "legacyInfo" : {
+  "threadTriggered" : {
+
+  }
+},
+  "trialInfo" : {
+  "rollouts" : [
+    {
+      "rolloutId" : "64628732bf2f5257dedc8988",
+      "factorPackIds" : [
+
+      ],
+      "deploymentId" : 240000001
+    },
+    {
+      "rolloutId" : "64b21a7351cbb02ce3442e4e",
+      "factorPackIds" : [
+        "6647f0f7b6a75d3dc32993e7"
+      ],
+      "deploymentId" : 240000042
+    }
+  ],
+  "experiments" : [
+
+  ]
+},
+  "reportNotes" : [
+  "PC register does not match crashing frame (0x0 vs 0x22AE7A96C)"
+]
+}

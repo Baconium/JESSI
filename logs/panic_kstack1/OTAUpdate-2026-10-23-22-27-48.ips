@@ -1,0 +1,38 @@
+{"restore_payload_version":"Unknown","restore_type":"OTAUpdate","os_version":"23A341","itunes_version":"23A341","bug_type":"183","restore_error":"78","name":"iPhoneRestore"}
+20b093200 : initializing new submission queue
+16bc6f000 : submitEventsInBackground running
+16bc6f000 : -[UMEventRecorder _supportDirectoryWithMountPoint:]: mountPoint is nil...Using /var/MobileSoftwareUpdate as the mountPoint
+20b093200 : MSU running in normal env
+20b093200 : is_first_boot_after_update: is first boot: NO
+20b093200 : retrieve_previous_update_state: found previous update state MSUPreviousUpdateState=1
+20b093200 : is_first_boot_after_update: is first boot: NO
+16bc6f000 : -[UMEventRecorder submitEventsInBackground:withOptions:]_block_invoke: Previously submitted events will NOT BE resubmitted
+
+20b093200 : hw.osenvironment = ''
+20b093200 : Detected BootedOS environment (hw.osenvironment=<empty>)
+20b093200 : Successfully saved booted os state
+1f5b3b200 : MSU running in normal env
+1f5b3b200 : initializing new event recorder with options: (null)
+1f5b3b200 : start
+1f5b3b200 : Using NVRAM dictionary from IODeviceTree since there is no key for ota-uuid in there
+
+1f5b3b200 : Permanent update volume present..supportDir will be placed there
+1f5b3b200 : -[UMEventRecorder _supportDirectoryWithMountPoint:]: mountPoint is nil...Using /var/MobileSoftwareUpdate as the mountPoint
+1f5b3b200 : <UMEventRecorder: 0x102be8260>: initializing event recorder with systemMountPoint: (null)
+1f5b3b200 : <UMEventRecorder: 0x102be8260>: initializing event recorder with dataMountPoint: (null)
+1f5b3b200 : <UMEventRecorder: 0x102be8260>: initializing event recorder with updateMountPoint: (null)
+1f5b3b200 : <UMEventRecorder: 0x102be8260>: initializing event recorder with nvramPath: (null)
+1f5b3b200 : <UMEventRecorder: 0x102be8260>: initializing event recorder with targetOSVersion: (null)
+1f5b3b200 : <UMEventRecorder: 0x102be8260>: initializing event recorder with context: (null)
+1f5b3b200 : <UMEventRecorder: 0x102be8260>: initializing event recorder with baseServerURL: (null)
+1f5b3b200 : <UMEventRecorder: 0x102be8260>: initializing event recorder with uuid: (null)
+1f5b3b200 : MSU running in normal env
+1f5b3b200 : Attempting to gather analytics data for phase : UpdateFinished
+1f5b3b200 : add_persistent_target_volume_metrics: nothing to do.
+1f5b3b200 : Additional analytics data is {
+}
+1f5b3b200 : InstallInProgressAfterApply is false
+
+1f5b3b200 : ignoring call to recordPostUpdateEvent when no install is in progress or we haven't performed the apply operation
+1f5b3b200 : retrieve_previous_update_state: found previous update state MSUPreviousUpdateState=1
+1f5b3b200 : MobileSoftwareUpdateErrorDomain error 78 - Update finish took too long since apply finish event

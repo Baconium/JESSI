@@ -1,0 +1,115 @@
+{"app_name":"JESSI","timestamp":"2026-10-20 13:54:55.00 -0700","app_version":"1.2","slice_uuid":"6C6E6ED9-A8FD-3B45-89E5-4BB832C11BF9","build_version":"1","bundleID":"com.baconmania.jessi.CXVY5R3WD5","duration_ms":"91252","share_with_app_devs":0,"is_first_party":0,"bug_type":"202","os_version":"iPhone OS 26.0 (23A341)","roots_installed":0,"name":"JESSI","incident_id":"749100F0-F820-4E89-B12F-4BC47C3D315F"}
+Date/Time:        2026-10-20 13:53:16.966 -0700
+End time:         2026-10-20 13:54:48.218 -0700
+OS Version:       iPhone OS 26.0 (Build 23A341)
+Architecture:     arm64e
+Report Version:   66
+Incident Identifier: 749100F0-F820-4E89-B12F-4BC47C3D315F
+
+Data Source:      Microstackshots
+Shared Cache:     E3454415-AFAD-3FED-9585-C939CBCB20ED slid base address 0x19c5f4000, slide 0x1c5f4000
+
+Command:          JESSI
+Path:             /private/var/containers/Bundle/Application/E09D81C6-F87B-4AF7-9654-3C21EAC0F970/JESSI.app/JESSI
+Identifier:       com.baconmania.jessi.CXVY5R3WD5
+Version:          1.2 (1)
+Is First Party:   No
+Beta Identifier:  8BB91C64-A194-4423-903D-CCBCE3147411
+Resource Coalition: "com.baconmania.jessi.CXVY5R3WD5"(648)
+Architecture:     arm64
+Parent:           UNKNOWN [1]
+PID:              1174
+
+Event:            cpu usage
+Action taken:     none
+CPU:              90 seconds cpu time over 91 seconds (99% cpu average), exceeding limit of 50% cpu over 180 seconds
+CPU limit:        90s
+Limit duration:   180s
+CPU used:         90s
+CPU duration:     91s
+Duration:         91.25s
+Duration Sampled: 90.30s (event starts 0.55s before samples, event ends 0.39s after samples)
+Steps:            41 (10 gigacycles/step, 10 samples lost)
+
+Hardware model:   iPhone13,1
+Active cpus:      6
+Memory size:      3.61 GB
+HW page size:     16384
+VM page size:     16384
+Shared cache residency: 7.61% (420.86 MB / 5528.52 MB)
+
+Time Since Boot:  221877s
+Time Awake Since Boot: 41901s
+Time Since Wake:  4373s
+
+Total CPU Time:   141.758s
+Advisory levels:  Battery -> 3, User -> 3, ThermalPressure -> 0, Combined -> 3
+Free disk space:  88.98 GB/119.09 GB, low space threshold 150 MB
+Vnodes Available: 63.35% (12671/20000, 10000 allocated, 10000 soft limit)
+Models:           none
+
+Preferred User Language: en-US
+Country Code:     US
+Keyboards:        en_US QWERTY, emoji Emoji
+OS Cryptex File Extents: 18
+
+Heaviest stack for the target process:
+  29  ??? (libsystem_pthread.dylib + 2252) [0x1fa4ca8cc]
+  29  ??? (libsystem_pthread.dylib + 17484) [0x1fa4ce44c]
+  8   ??? (JESSI + 112156) [0x1005cf61c]
+
+
+Powerstats for:   JESSI [1174]
+UUID:             6C6E6ED9-A8FD-3B45-89E5-4BB832C11BF9
+Path:             /private/var/containers/Bundle/Application/E09D81C6-F87B-4AF7-9654-3C21EAC0F970/JESSI.app/JESSI
+Identifier:       com.baconmania.jessi.CXVY5R3WD5
+Version:          1.2 (1)
+Is First Party:   No
+Beta Identifier:  8BB91C64-A194-4423-903D-CCBCE3147411
+Resource Coalition: 41 samples "com.baconmania.jessi.CXVY5R3WD5"(648)
+Architecture:     arm64
+Parent:           UNKNOWN [1]
+UID:              501
+Footprint:        1052.52 MB
+Pageins:          65 pages
+Start time:       2026-10-20 13:53:17.520 -0700
+End time:         2026-10-20 13:54:47.823 -0700
+Num samples:      41 (100%)
+Num threads:      2
+Primary state:    29 samples Frontmost App, Non-Suppressed, User mode, Effective Thread QoS Default, Requested Thread QoS Default, Override Thread QoS Unspecified, p-core
+User Activity:    0 samples Idle, 41 samples Active
+Power Source:     0 samples on Battery, 41 samples on AC
+  29  ??? (libsystem_pthread.dylib + 2252) [0x1fa4ca8cc]
+    29  ??? (libsystem_pthread.dylib + 17484) [0x1fa4ce44c]
+      8   ??? (JESSI + 112156) [0x1005cf61c]
+      6   ??? (JESSI + 111984) [0x1005cf570]
+      5   ??? (JESSI + 112148) [0x1005cf614]
+      5   ??? (JESSI + 112064) [0x1005cf5c0]
+        5   ??? (libsystem_kernel.dylib + 14516) [0x24746c8b4]
+          5   ??? (libsystem_kernel.dylib + 14804) [0x24746c9d4]
+            5   ??? (libsystem_kernel.dylib + 3284) [0x247469cd4]
+      5   ??? (JESSI + 111976) [0x1005cf568]
+  12  ??? (libsystem_pthread.dylib + 2240) [0x1fa4ca8c0]
+    12  ??? (libsystem_pthread.dylib + 4988) [0x1fa4cb37c]
+      12  ??? (libdispatch.dylib + 83708) [0x1d70646fc]
+        12  ??? (libdispatch.dylib + 82108) [0x1d70640bc]
+          12  ??? (libdispatch.dylib + 230444) [0x1d708842c]
+            12  ??? (libdispatch.dylib + 112620) [0x1d706b7ec]
+              12  ??? (libdispatch.dylib + 6876) [0x1d7051adc]
+                12  ??? (JESSI + 342376) [0x100607968]
+                  12  ??? (JESSI + 786780) [0x10067415c]
+                    12  ??? (JESSI + 110268) [0x1005ceebc]
+                      12  ??? (JESSI + 113852) [0x1005cfcbc]
+                        7   ??? (libsystem_kernel.dylib + 85460) [0x24747ddd4]
+                          7   <Effective Thread QoS User Initiated, Requested Thread QoS User Initiated>
+                        5   ??? (JESSI + 120360) [0x1005d1628]
+                          5   ??? (libsystem_kernel.dylib + 14516) [0x24746c8b4]
+                            5   ??? (libsystem_kernel.dylib + 14804) [0x24746c9d4]
+                              5   ??? (libsystem_kernel.dylib + 3284) [0x247469cd4]
+                                5   <Effective Thread QoS User Initiated, Requested Thread QoS User Initiated>
+
+  Binary Images:
+           0x1005b4000 -                ???  com.baconmania.jessi.CXVY5R3WD5 1.2 (1) <6C6E6ED9-A8FD-3B45-89E5-4BB832C11BF9>  /private/var/containers/Bundle/Application/E09D81C6-F87B-4AF7-9654-3C21EAC0F970/JESSI.app/JESSI
+           0x1d7050000 -        0x1d709625f  libdispatch.dylib                       <D34AC6A9-10DC-3535-9944-E3EFC5994788>  /usr/lib/system/libdispatch.dylib
+           0x1fa4ca000 -        0x1fa4d644f  libsystem_pthread.dylib                 <187BDC44-7AB8-3BC2-9973-DEBC0798EAA4>  /usr/lib/system/libsystem_pthread.dylib
+           0x247469000 -        0x2474a3cfb  libsystem_kernel.dylib                  <866E2BBB-D9CB-3D05-A76B-54B08642504A>  /usr/lib/system/libsystem_kernel.dylib

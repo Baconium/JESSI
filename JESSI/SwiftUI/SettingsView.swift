@@ -296,7 +296,7 @@ final class SettingsModel: ObservableObject {
     @Published var heapMB: Int = 128
     @Published var flagNettyNoNative: Bool = true
     @Published var flagJnaNoSys: Bool = false
-    @Published var appVersion: String = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as! String + "-stable"
+    @Published var appVersion: String = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as! String
     @Published var isCopyingVersion: Bool = false
     @Published var isJITEnabled: Bool = false
     @Published var totalRAM: String = ""

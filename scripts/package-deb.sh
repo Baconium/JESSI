@@ -107,7 +107,11 @@ PY
   ldid -S"$ENTITLEMENTS" "$app/$APP_NAME"
   for appex in "$app"/PlugIns/*.appex; do
     [[ -d "$appex" ]] || continue
-    ldid -S "$appex/$(plist_get "$appex" CFBundleExecutable)"
+    appex_bin="$appex/$(plist_get "$appex" CFBundleExecutable)"
+    case "$(basename "$appex")" in
+      JESSIWorker.appex) ldid -S"$REPO/JESSI/Worker/JessiWorker.entitlements" "$appex_bin" ;;
+      *) ldid -S "$appex_bin" ;;
+    esac
   done
 
   cat > "$stage/DEBIAN/control" <<EOF
