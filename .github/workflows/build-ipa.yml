@@ -17,7 +17,7 @@ env:
 
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: xcode-27
 
     steps:
       - name: checkout repo
@@ -34,7 +34,7 @@ jobs:
       - name: select xcode
         uses: maxim-lobanov/setup-xcode@v1
         with:
-          xcode-version: "latest-stable"
+          xcode-version: "27.1"
 
       - name: verify xcode
         run: xcodebuild -version
@@ -74,6 +74,8 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_STYLE=Manual \
+            IPHONEOS_DEPLOYMENT_TARGET=14.0 \
+            __DIAGNOSE_INVALID_DEPLOYMENT_TARGET_AS_ERROR=NO \
             CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
             2>&1 | tee build/xcodebuild.log
           STATUS=${PIPESTATUS[0]}
@@ -85,6 +87,7 @@ jobs:
           fi
 
           APP_DIR="$DERIVED_DATA_DIR/Build/Products/${CONFIGURATION}-iphoneos/${APP_NAME}.app"
+          python3 "$PROJECT_DIR/scripts/verify-ios-build.py" "$APP_DIR"
 
           mkdir -p "$PAYLOAD_DIR"
           DEST_APP="$PAYLOAD_DIR/${APP_NAME}.app"
@@ -97,6 +100,11 @@ jobs:
 
           if [[ "$JESSI_LDID_SIGN" == "1" ]]; then
             ldid -S"$JESSI_LDID_ENTITLEMENTS" "$DEST_APP/$APP_NAME"
+            for framework in "$DEST_APP"/Frameworks/*.framework; do
+              [[ -d "$framework" ]] || continue
+              framework_bin="$framework/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$framework/Info.plist")"
+              ldid -S "$framework_bin"
+            done
             for appex in "$DEST_APP"/PlugIns/*.appex; do
               [[ -d "$appex" ]] || continue
               appex_bin="$appex/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$appex/Info.plist")"

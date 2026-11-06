@@ -65,7 +65,9 @@ run_xcodebuild() {
     build \
     CODE_SIGNING_ALLOWED=NO \
     CODE_SIGNING_REQUIRED=NO \
-    CODE_SIGN_STYLE=Manual
+    CODE_SIGN_STYLE=Manual \
+    IPHONEOS_DEPLOYMENT_TARGET=14.0 \
+    __DIAGNOSE_INVALID_DEPLOYMENT_TARGET_AS_ERROR=NO
 }
 
 prepare_maccatalyst_linker_path_workaround() {
@@ -116,6 +118,10 @@ APP_DIR="$DERIVED_DATA_DIR/Build/Products/${PRODUCT_SUBDIR}/${APP_NAME}.app"
 if [[ ! -d "$APP_DIR" ]]; then
   echo "ERROR: Could not find built ${APP_NAME}.app at: $APP_DIR" >&2
   exit 1
+fi
+
+if [[ "$BUILD_MACOS" != "1" ]]; then
+  python3 "$PROJECT_DIR/scripts/verify-ios-build.py" "$APP_DIR"
 fi
 
 if [[ "$BUILD_MACOS" == "1" ]]; then
