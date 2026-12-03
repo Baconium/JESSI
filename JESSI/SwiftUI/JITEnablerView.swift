@@ -4,6 +4,7 @@ import UniformTypeIdentifiers
 struct JITSettingsSection: View {
     @ObservedObject private var enabler = JITEnabler.shared
     @State private var showImporter = false
+    @AppStorage("jessi.jit.useCellular") private var useCellularJIT = false
     var onJITStatusChange: () -> Void = {}
 
     var body: some View {
@@ -50,6 +51,8 @@ struct JITSettingsSection: View {
             .foregroundColor(.primary)
             .disabled(enabler.phase.isBusy || !enabler.hasPairingFile || enabler.jitEnabled)
             .normalizedSeparator()
+            
+            Toggle(isOn: <#T##Binding<Bool>#>, label: <#T##() -> Label#>)
         } header: {
             Text("JIT")
         } footer: {
