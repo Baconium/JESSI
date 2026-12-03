@@ -2029,10 +2029,8 @@ struct SettingsView: View {
                 .normalizedSeparator()
                 
                 Button(action: {
+                    showPublicIP = !showPublicIP
                     if showPublicIP {
-                        showPublicIP = false
-                    } else {
-                        showPublicIP = true
                         fetchPublicIPIfNeeded(force: publicIP == nil || publicIPError != nil)
                     }
                 }) {
@@ -2195,7 +2193,7 @@ struct SettingsView: View {
             } header: {
                 Text("Simulator Test")
             } footer: {
-                Text("You shouldnt see this as a normal JESSI user, if you do, ignore it or [report it](https://github.com/Baconium/JESSI/issues/new) to big daddy roooot (or baconmania)")
+                Text("You shouldn't see this as a normal JESSI user, if you do, ignore it or [report it](https://github.com/Baconium/JESSI/issues/new) to big daddy roooot (or baconmania)")
             }
 #endif
         }

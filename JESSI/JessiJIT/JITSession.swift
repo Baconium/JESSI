@@ -36,7 +36,29 @@ public final class JITSession {
 
         stage("tunnel")
         log("Connecting to \(targetIP):\(tunnelPort) through the loopback VPN…")
-        var tunnel = try DeviceTunnel(pairingData: pairingData, targetIP: targetIP, port: tunnelPort, hostname: "JESSI")
+        var tunnel: DeviceTunnel
+        do {
+            tunnel = try DeviceTunnel(pairingData: pairingData, targetIP: targetIP, port: tunnelPort, hostname: "JESSI")
+        } catch {
+            if error.localizedDescription.contains("connect: device socket io failed") {
+                // If we're here it probably failed due to cellular:
+                // However, im dum so we could be here for some other error
+                // idk how to deal with that     - DoingRandomThings
+                
+                // I personally have never had issues with the JIT helper so can't reproduce
+                // imma just run the cellular logic and hope it works...
+                
+                let cellularJITEnabler = CellularJITEnabler()
+                cellularJITEnabler.setAirplaneMode(enabled: true)
+                
+                tunnel = try DeviceTunnel(pairingData: pairingData, targetIP: targetIP, port: tunnelPort, hostname: "JESSI")
+                
+                cellularJITEnabler.setAirplaneMode(enabled: false)
+            } else {
+                throw error
+            }
+        }
+
         log("Tunnel connected (\(tunnel.serviceCount()) services)")
 
         if try !tunnel.hasDebugServer() {

@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		94D245793097A45500C302AB /* CellularJITEnabler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94D245783097A45500C302AB /* CellularJITEnabler.swift */; };
 		B1C0F700A1B2C3D4E5F60032 /* CreateServerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1C0F700A1B2C3D4E5F60005 /* CreateServerView.swift */; };
 		B1C0F700A1B2C3D4E5F60033 /* DoneToolbarTextField.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1C0F700A1B2C3D4E5F60006 /* DoneToolbarTextField.swift */; };
 		B1C0F700A1B2C3D4E5F60034 /* FileBrowserView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1C0F700A1B2C3D4E5F60007 /* FileBrowserView.swift */; };
@@ -58,7 +59,6 @@
 		B1C0F700A1B2C3D4E5F60421 /* JESSIWorker.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B1C0F700A1B2C3D4E5F60404 /* JESSIWorker.appex */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		B1C0F700A1B2C3D4E5F60422 /* JessiWorkerEntry.m in Sources */ = {isa = PBXBuildFile; fileRef = B1C0F700A1B2C3D4E5F60407 /* JessiWorkerEntry.m */; };
 		B1C0F700A1B2C3D4E5F60511 /* JITSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1C0F700A1B2C3D4E5F60501 /* JITSession.swift */; };
-		B1C0F700A1B2C3D4E5F60732 /* JITHelperRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1C0F700A1B2C3D4E5F60722 /* JITHelperRunner.swift */; };
 		B1C0F700A1B2C3D4E5F60512 /* JessiJIT.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B1C0F700A1B2C3D4E5F60502 /* JessiJIT.framework */; };
 		B1C0F700A1B2C3D4E5F60513 /* JessiJIT.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = B1C0F700A1B2C3D4E5F60502 /* JessiJIT.framework */; platformFilter = ios; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		B1C0F700A1B2C3D4E5F60514 /* JessiJIT.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B1C0F700A1B2C3D4E5F60502 /* JessiJIT.framework */; platformFilter = ios; };
@@ -68,9 +68,10 @@
 		B1C0F700A1B2C3D4E5F60711 /* EaglercraftIndex.html in Resources */ = {isa = PBXBuildFile; fileRef = B1C0F700A1B2C3D4E5F60701 /* EaglercraftIndex.html */; };
 		B1C0F700A1B2C3D4E5F60712 /* EaglercraftInject.html in Resources */ = {isa = PBXBuildFile; fileRef = B1C0F700A1B2C3D4E5F60702 /* EaglercraftInject.html */; };
 		B1C0F700A1B2C3D4E5F60713 /* EaglercraftSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1C0F700A1B2C3D4E5F60703 /* EaglercraftSupport.swift */; };
+		B1C0F700A1B2C3D4E5F60719 /* EaglercraftLoader.html in Resources */ = {isa = PBXBuildFile; fileRef = B1C0F700A1B2C3D4E5F60709 /* EaglercraftLoader.html */; };
 		B1C0F700A1B2C3D4E5F60730 /* JessiTunnelProcesses.m in Sources */ = {isa = PBXBuildFile; fileRef = B1C0F700A1B2C3D4E5F60720 /* JessiTunnelProcesses.m */; };
 		B1C0F700A1B2C3D4E5F60731 /* JessiChildProcess.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1C0F700A1B2C3D4E5F60721 /* JessiChildProcess.swift */; };
-		B1C0F700A1B2C3D4E5F60719 /* EaglercraftLoader.html in Resources */ = {isa = PBXBuildFile; fileRef = B1C0F700A1B2C3D4E5F60709 /* EaglercraftLoader.html */; };
+		B1C0F700A1B2C3D4E5F60732 /* JITHelperRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1C0F700A1B2C3D4E5F60722 /* JITHelperRunner.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -146,6 +147,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		94D245783097A45500C302AB /* CellularJITEnabler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CellularJITEnabler.swift; sourceTree = "<group>"; };
 		A6C5248F2F2873DF0030EE41 /* JESSI.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = JESSI.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B1C0F700A1B2C3D4E5F60001 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		B1C0F700A1B2C3D4E5F60004 /* Bridging.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Bridging.h; sourceTree = "<group>"; };
@@ -203,16 +205,16 @@
 		B1C0F700A1B2C3D4E5F60406 /* JessiWorkerHost.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = JessiWorkerHost.m; sourceTree = "<group>"; };
 		B1C0F700A1B2C3D4E5F60407 /* JessiWorkerEntry.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = JessiWorkerEntry.m; sourceTree = "<group>"; };
 		B1C0F700A1B2C3D4E5F60501 /* JITSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JITSession.swift; sourceTree = "<group>"; };
-		B1C0F700A1B2C3D4E5F60722 /* JITHelperRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JITHelperRunner.swift; sourceTree = "<group>"; };
 		B1C0F700A1B2C3D4E5F60502 /* JessiJIT.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = JessiJIT.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		B1C0F700A1B2C3D4E5F60601 /* JessiWorkerPayload.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = JessiWorkerPayload.m; sourceTree = "<group>"; };
 		B1C0F700A1B2C3D4E5F60602 /* JessiWorkerCore.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = JessiWorkerCore.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		B1C0F700A1B2C3D4E5F60701 /* EaglercraftIndex.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; path = EaglercraftIndex.html; sourceTree = "<group>"; };
 		B1C0F700A1B2C3D4E5F60702 /* EaglercraftInject.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; path = EaglercraftInject.html; sourceTree = "<group>"; };
 		B1C0F700A1B2C3D4E5F60703 /* EaglercraftSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EaglercraftSupport.swift; sourceTree = "<group>"; };
+		B1C0F700A1B2C3D4E5F60709 /* EaglercraftLoader.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; path = EaglercraftLoader.html; sourceTree = "<group>"; };
 		B1C0F700A1B2C3D4E5F60720 /* JessiTunnelProcesses.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = JessiTunnelProcesses.m; sourceTree = "<group>"; };
 		B1C0F700A1B2C3D4E5F60721 /* JessiChildProcess.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JessiChildProcess.swift; sourceTree = "<group>"; };
-		B1C0F700A1B2C3D4E5F60709 /* EaglercraftLoader.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; path = EaglercraftLoader.html; sourceTree = "<group>"; };
+		B1C0F700A1B2C3D4E5F60722 /* JITHelperRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JITHelperRunner.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -415,6 +417,7 @@
 				B1C0F700A1B2C3D4E5F60285 /* JITScriptRunner.swift */,
 				B1C0F700A1B2C3D4E5F60501 /* JITSession.swift */,
 				B1C0F700A1B2C3D4E5F60722 /* JITHelperRunner.swift */,
+				94D245783097A45500C302AB /* CellularJITEnabler.swift */,
 				B1C0F700A1B2C3D4E5F602C1 /* Resources */,
 			);
 			path = JessiJIT;
@@ -671,6 +674,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				B1C0F700A1B2C3D4E5F60206 /* DeveloperDiskImage.swift in Sources */,
+				94D245793097A45500C302AB /* CellularJITEnabler.swift in Sources */,
 				B1C0F700A1B2C3D4E5F60204 /* IdeviceSupport.swift in Sources */,
 				B1C0F700A1B2C3D4E5F60205 /* JITScriptRunner.swift in Sources */,
 				B1C0F700A1B2C3D4E5F60511 /* JITSession.swift in Sources */,
@@ -863,9 +867,10 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Config/JESSI.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = M982J64QRD;
+				DEVELOPMENT_TEAM = "";
 				ENABLE_DEBUG_DYLIB = NO;
 				ENABLE_PREVIEWS = NO;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
@@ -889,6 +894,8 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.baconmania.jessi;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				REGISTER_APP_GROUPS = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
 				SUPPORTS_MACCATALYST = YES;
@@ -910,9 +917,10 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Config/JESSI.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = M982J64QRD;
+				DEVELOPMENT_TEAM = "";
 				ENABLE_DEBUG_DYLIB = NO;
 				ENABLE_PREVIEWS = NO;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
@@ -936,6 +944,8 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.baconmania.jessi;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				REGISTER_APP_GROUPS = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
 				SUPPORTS_MACCATALYST = YES;
@@ -954,9 +964,9 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
-				CODE_SIGN_STYLE = Automatic;
+				CODE_SIGN_STYLE = Manual;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 6XKA3GY3KZ;
+				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = JESSI/JITHelper/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 14.0;
@@ -968,6 +978,7 @@
 				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.baconmania.jessi.JITHelper;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
 				SUPPORTED_PLATFORMS = iphoneos;
 				SUPPORTS_MACCATALYST = NO;
@@ -980,9 +991,9 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
-				CODE_SIGN_STYLE = Automatic;
+				CODE_SIGN_STYLE = Manual;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 6XKA3GY3KZ;
+				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = JESSI/JITHelper/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 14.0;
@@ -994,6 +1005,7 @@
 				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.baconmania.jessi.JITHelper;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
 				SUPPORTED_PLATFORMS = iphoneos;
 				SUPPORTS_MACCATALYST = NO;
@@ -1006,9 +1018,9 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = JESSI/Worker/JessiWorker.entitlements;
-				CODE_SIGN_STYLE = Automatic;
+				CODE_SIGN_STYLE = Manual;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 6XKA3GY3KZ;
+				DEVELOPMENT_TEAM = "";
 				GCC_SYMBOLS_PRIVATE_EXTERN = NO;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = JESSI/Worker/Info.plist;
@@ -1025,6 +1037,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.baconmania.jessi.Worker;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
 				SUPPORTED_PLATFORMS = iphoneos;
 				SUPPORTS_MACCATALYST = NO;
@@ -1036,9 +1049,9 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = JESSI/Worker/JessiWorker.entitlements;
-				CODE_SIGN_STYLE = Automatic;
+				CODE_SIGN_STYLE = Manual;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 6XKA3GY3KZ;
+				DEVELOPMENT_TEAM = "";
 				GCC_SYMBOLS_PRIVATE_EXTERN = NO;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = JESSI/Worker/Info.plist;
@@ -1055,6 +1068,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.baconmania.jessi.Worker;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
 				SUPPORTED_PLATFORMS = iphoneos;
 				SUPPORTS_MACCATALYST = NO;
@@ -1069,7 +1083,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEFINES_MODULE = YES;
-				DEVELOPMENT_TEAM = 6XKA3GY3KZ;
+				DEVELOPMENT_TEAM = "";
 				DYLIB_COMPATIBILITY_VERSION = 1;
 				DYLIB_CURRENT_VERSION = 1;
 				DYLIB_INSTALL_NAME_BASE = "@rpath";
@@ -1108,7 +1122,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEFINES_MODULE = YES;
-				DEVELOPMENT_TEAM = 6XKA3GY3KZ;
+				DEVELOPMENT_TEAM = "";
 				DYLIB_COMPATIBILITY_VERSION = 1;
 				DYLIB_CURRENT_VERSION = 1;
 				DYLIB_INSTALL_NAME_BASE = "@rpath";
@@ -1146,7 +1160,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEFINES_MODULE = NO;
-				DEVELOPMENT_TEAM = 6XKA3GY3KZ;
+				DEVELOPMENT_TEAM = "";
 				DYLIB_COMPATIBILITY_VERSION = 1;
 				DYLIB_CURRENT_VERSION = 1;
 				DYLIB_INSTALL_NAME_BASE = "@rpath";
@@ -1175,7 +1189,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEFINES_MODULE = NO;
-				DEVELOPMENT_TEAM = 6XKA3GY3KZ;
+				DEVELOPMENT_TEAM = "";
 				DYLIB_COMPATIBILITY_VERSION = 1;
 				DYLIB_CURRENT_VERSION = 1;
 				DYLIB_INSTALL_NAME_BASE = "@rpath";
