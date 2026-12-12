@@ -52,7 +52,7 @@ struct JITSettingsSection: View {
             .disabled(enabler.phase.isBusy || !enabler.hasPairingFile || enabler.jitEnabled)
             .normalizedSeparator()
             
-            Toggle(isOn: <#T##Binding<Bool>#>, label: <#T##() -> Label#>)
+            Toggle("Use JIT on cellular via shortcuts", isOn: $useCellularJIT)
         } header: {
             Text("JIT")
         } footer: {
