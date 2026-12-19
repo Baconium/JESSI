@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# this shits vibecoded as fuck lmao
 set -euo pipefail
 
 fail() {
