@@ -1501,7 +1501,7 @@ struct SettingsView: View {
                     .normalizedSeparator()
                     
                     if let address = playitmodel.lastaddr, !address.isEmpty {
-                        TunnelLinks(playitAddress: address)
+                        TunnelLinks(address: address)
                         .normalizedSeparator()
                     }
                 } else {
@@ -1874,13 +1874,6 @@ struct SettingsView: View {
                 if keepalivemethod == .audio {
                     Text("Plays silent audio while the app is closed to keep it alive.")
                 }
-                if keepalivemethod == .trollstore {
-                    if model.disableSeparateJVMProcessOnTrollStore {
-                        Text("Turn off Disable child processes for background hosting, or choose Audio or Location.")
-                    } else {
-                        Text("Runs the Java server and JESSI Pro tunnel in separate processes while hosting.")
-                    }
-                }
             }
             
             Section(header: Text("Miscellaneous"), footer: Text(model.heapDescription)) {
@@ -1903,7 +1896,7 @@ struct SettingsView: View {
                             if model.cleanupInProgress {
                                 ProgressView()
                             }
-                            Text(model.cleanupInProgress ? "Stopping stale JVMs…" : "Clear old processes")
+                            Text(model.cleanupInProgress ? "Stopping stale JVMs..." : "Clear old processes")
                                 .foregroundColor(.red)
                             Spacer()
                         }
@@ -2270,7 +2263,7 @@ struct SettingsView: View {
         .hostedActionSheet(isPresented: $showresetplayitconfirmation) {
             ActionSheet(
                 title: Text("Reset Playit"),
-                message: Text("Choose whether to reinstall Playit after reset, or just reset without reinstalling."),
+                message: Text("Reinstall Playit after reset?"),
                 buttons: [
                     .destructive(Text("Reinstall Playit")) {
                         redownloadplayit()

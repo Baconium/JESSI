@@ -60,6 +60,31 @@ private enum ProKeychain {
         guard status == errSecSuccess else { throw storageError(status) }
     }
 
+    static func deviceKey(for base: String) throws -> String {
+        var item: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: "dev.jessi.pro.names",
+            kSecAttrAccount as String: base,
+            kSecAttrSynchronizable as String: false
+        ]
+        var lookup = item
+        lookup[kSecReturnData as String] = true
+        var result: CFTypeRef?
+        let status = SecItemCopyMatching(lookup as CFDictionary, &result)
+        if status == errSecSuccess, let data = result as? Data, data.count == 32 {
+            return data.map { String(format: "%02x", $0) }.joined()
+        }
+        guard status == errSecItemNotFound else { throw storageError(status) }
+        var bytes = [UInt8](repeating: 0, count: 32)
+        let random = SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes)
+        guard random == errSecSuccess else { throw storageError(random) }
+        item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        item[kSecValueData as String] = Data(bytes)
+        let added = SecItemAdd(item as CFDictionary, nil)
+        guard added == errSecSuccess else { throw storageError(added) }
+        return bytes.map { String(format: "%02x", $0) }.joined()
+    }
+
     static func delete() throws {
         let status = SecItemDelete(query as CFDictionary)
         guard status == errSecSuccess || status == errSecItemNotFound else { throw storageError(status) }
@@ -78,6 +103,9 @@ private final class ProRedirectBlocker: NSObject, URLSessionTaskDelegate {
 }
 
 private struct ProAccount: Decodable {
+    var server_name: String? = nil
+    var game_domain: String? = nil
+    var browser_domain: String? = nil
     let email: String
     let device_limit: Int
 }
@@ -94,6 +122,9 @@ private final class ProSettingsModel: ObservableObject {
     @Published var email = ""
     @Published var password = ""
     @Published var account: ProAccount?
+    @Published var requestedName = ""
+    @Published private(set) var savingName = false
+    @Published var nameError: String?
     @Published var signedIn = false
     @Published var busy = false
     @Published var message: String?
@@ -138,6 +169,10 @@ private final class ProSettingsModel: ObservableObject {
         request.httpMethod = path == "me" ? "GET" : "POST"
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         if let token = token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        if ["me", "tunnel", "name"].contains(path) {
+            do { request.setValue(try ProKeychain.deviceKey(for: base), forHTTPHeaderField: "X-JESSI-Device") }
+            catch { completion(.failure(error)); return }
+        }
         if let body = body {
             request.httpBody = body
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -226,6 +261,7 @@ private final class ProSettingsModel: ObservableObject {
                 #endif
                 self.account = ProAccount(email: login.email, device_limit: login.device_limit)
                 UserDefaults.standard.set(saved.server, forKey: "jessi.pro.server")
+                self.refresh()
             } catch { self.message = error.localizedDescription }
         }
     }
@@ -233,8 +269,51 @@ private final class ProSettingsModel: ObservableObject {
     func refresh() {
         guard !busy, let stored = stored else { return }
         request(base: stored.server, path: "me", token: stored.token) { result in
-            do { self.account = try JSONDecoder().decode(ProAccount.self, from: result.get()) }
+            do {
+                let account = try JSONDecoder().decode(ProAccount.self, from: result.get())
+                self.account = account
+                self.requestedName = account.server_name ?? ""
+                self.nameError = nil
+            }
             catch { self.message = error.localizedDescription }
+        }
+    }
+
+    var normalizedName: String {
+        requestedName.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    }
+
+    func finishNameEdit() {
+        guard !busy, !savingName, let stored, let account, account.game_domain != nil else { return }
+        let previous = account.server_name ?? ""
+        let name = normalizedName
+        guard !name.isEmpty, name != previous else {
+            requestedName = previous
+            return
+        }
+        guard let body = try? JSONEncoder().encode(["name": name]) else { return }
+        nameError = nil
+        savingName = true
+        request(base: stored.server, path: "name", token: stored.token, body: body) { result in
+            defer { self.savingName = false }
+            do {
+                let updated = try JSONDecoder().decode(ProAccount.self, from: result.get())
+                guard updated.server_name == name else {
+                    throw self.error("The server did not confirm the name change.")
+                }
+                self.account = updated
+                self.requestedName = name
+                #if JESSI_TUNNEL
+                ProTunnel.shared.updateName(updated)
+                #endif
+            } catch {
+                self.requestedName = previous
+                if self.signedIn {
+                    self.nameError = error.localizedDescription
+                } else {
+                    self.message = error.localizedDescription
+                }
+            }
         }
     }
 
@@ -288,6 +367,7 @@ struct ProSettingsView: View {
     @Environment(\.presentationMode) private var presentationMode
     @StateObject private var model = ProSettingsModel()
     @State private var confirmAll = false
+    @State private var closeAfterSave = false
 
     var body: some View {
         NavigationView {
@@ -303,6 +383,9 @@ struct ProSettingsView: View {
                 }
                 if model.signedIn {
                     #if JESSI_TUNNEL
+                    if let account = model.account, let domain = account.game_domain {
+                        DeviceNameSection(model: model, account: account, domain: domain)
+                    }
                     ProTunnelControls()
                     #endif
                     Section(header: Text("Account")) {
@@ -328,14 +411,32 @@ struct ProSettingsView: View {
                     }
                     .disabled(model.busy)
                 }
-                if model.busy { ProgressView() }
+                if model.busy && !model.savingName { ProgressView() }
                 if let message = model.message { Text(message).foregroundColor(.red) }
                 if let message = model.successMessage { Text(message).foregroundColor(.green) }
             }
             .navigationBarTitle("JESSI Pro", displayMode: .inline)
-            .navigationBarItems(trailing: Button("Done") { presentationMode.wrappedValue.dismiss() })
+            .navigationBarItems(trailing: Button("Done") {
+                model.finishNameEdit()
+                if model.savingName {
+                    closeAfterSave = true
+                } else {
+                    presentationMode.wrappedValue.dismiss()
+                }
+            })
+            .onChange(of: model.savingName) { saving in
+                guard !saving, closeAfterSave else { return }
+                closeAfterSave = false
+                if model.nameError == nil && model.signedIn {
+                    presentationMode.wrappedValue.dismiss()
+                }
+            }
             .onAppear { model.refresh() }
-            .onDisappear { model.password = ""; model.saveServer() }
+            .onDisappear {
+                model.finishNameEdit()
+                model.password = ""
+                model.saveServer()
+            }
             .alert(isPresented: $confirmAll) {
                 Alert(title: Text("Sign out all devices?"), message: Text("This will log out all devices on your account"), primaryButton: .destructive(Text("Sign out all")) {
                     if model.signedIn { model.logout(all: true) }
@@ -348,6 +449,42 @@ struct ProSettingsView: View {
 }
 
 #if JESSI_TUNNEL
+private struct DeviceNameSection: View {
+    @ObservedObject var model: ProSettingsModel
+    let account: ProAccount
+    let domain: String
+
+    var body: some View {
+        Section(header: Text("Server name"), footer: Text("3-32 characters. Name will be reserved until you change it.")) {
+            HStack {
+                TextField("Server name", text: $model.requestedName, onEditingChanged: { editing in
+                    if editing { model.nameError = nil }
+                    else { model.finishNameEdit() }
+                }, onCommit: { model.finishNameEdit() })
+                .autocapitalization(.none)
+                .disableAutocorrection(true)
+                .keyboardType(.asciiCapable)
+                .disabled(model.busy || model.savingName)
+                if model.savingName {
+                    ProgressView()
+                } else if model.normalizedName == account.server_name {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundColor(.green)
+                }
+            }
+            if let error = model.nameError {
+                Text(error).font(.subheadline).foregroundColor(.red)
+            }
+            if !model.normalizedName.isEmpty {
+                Text(verbatim: model.normalizedName + "." + domain).font(.subheadline)
+                if let browser = account.browser_domain {
+                    Text(verbatim: "https://" + model.normalizedName + "." + browser + "/").font(.subheadline)
+                }
+            }
+        }
+    }
+}
+
 private struct TunnelPort: Codable {
     var local = ""
     var kind = "tcp"
@@ -359,12 +496,41 @@ final class ProTunnel: ObservableObject {
         let host, address, ticket: String
         let base: Int
         let eagler_host: String?
+        let browser_address: String?
+        let portless: Bool?
     }
     @Published fileprivate var extras = (0..<5).map { _ in TunnelPort() }
     @Published private(set) var selected = TunnelingModel.selectedService == "pro"
     @Published private(set) var status = "Stopped"
-    @Published fileprivate var addresses: [String] = []
-    @Published fileprivate var running = false
+    fileprivate struct ForwardedPort: Identifiable {
+        let id: Int
+        let local: String
+        let kind: String
+    }
+
+    @Published fileprivate private(set) var forwarded: [ForwardedPort] = []
+    @Published fileprivate private(set) var publicHost = ""
+    @Published private(set) var connected = false
+    private var pageURL: URL?
+    private var primaryPort: Int?
+    private var portless = false
+
+    var joinAddress: String? {
+        guard connected, let port = primaryPort else { return nil }
+        return portless ? publicHost : "\(publicHost):\(port)"
+    }
+
+    fileprivate func updateName(_ account: ProAccount) {
+        guard let name = account.server_name, let domain = account.game_domain,
+              primaryPort != nil else { return }
+        publicHost = name + "." + domain
+        if pageURL != nil, let web = account.browser_domain {
+            pageURL = URL(string: "https://\(name).\(web)/")
+            if browserURL != nil { browserURL = pageURL }
+        }
+    }
+
+    @Published private(set) var running = false
     @Published private(set) var eaglercraft = false
     @Published private(set) var browserURL: URL?
     @Published private(set) var allocationFailed = false
@@ -453,11 +619,15 @@ final class ProTunnel: ObservableObject {
         pageProbe = nil
         browserURL = nil
         relay.stop()
-        addresses = []
+        forwarded = []
+        publicHost = ""
+        connected = false
+        primaryPort = nil
+        pageURL = nil
         status = "Stopped"
     }
 
-    private func checkPage(_ url: URL, generation current: UUID) {
+    private func checkPage(generation current: UUID) {
         guard browserURL == nil, pageProbe == nil,
               let local = URL(string: "http://127.0.0.1:\(serverPort)/") else { return }
         if status != "Waiting for Eaglerweb..." { status = "Waiting for Eaglerweb..." }
@@ -469,7 +639,7 @@ final class ProTunnel: ObservableObject {
                 self.pageProbe = nil
                 guard (response as? HTTPURLResponse)?.statusCode == 200,
                       let data = data, !data.isEmpty, self.relay.status == 1 else { return }
-                self.browserURL = url
+                self.browserURL = self.pageURL
                 self.status = "Connected"
             }
         }
@@ -527,25 +697,29 @@ final class ProTunnel: ObservableObject {
                 let info = try JSONDecoder().decode(Allocation.self, from: result.get())
                 var config: [String: Any] = ["host": info.host, "ticket": info.ticket, "base": info.base, "ports": ports]
                 var webURL: URL?
-                if self.eaglercraft, let host = info.eagler_host,
+                if self.eaglercraft, let origin = info.eagler_host, let host = info.browser_address ?? info.eagler_host,
                    host.range(of: #"^[a-z0-9-]+(\.[a-z0-9-]+)+$"#, options: .regularExpression) != nil,
                    let url = URL(string: "https://\(host)/"), url.host == host {
-                    config["eaglerHost"] = host
+                    config["eaglerHost"] = origin
                     webURL = url
                 }
                 let json = try JSONSerialization.data(withJSONObject: config)
                 try self.relay.start(json, inChild: self.useBackgroundRelay)
                 self.disconnectedSince = Date()
-                self.addresses = rows.enumerated().compactMap { slot, row in
-                    guard !row.local.isEmpty else { return nil }
-                    return "\(info.address):\(info.base + slot) → \(row.local) (\(row.kind.uppercased()))"
+                self.publicHost = info.address
+                self.forwarded = rows.enumerated().compactMap { slot, row in
+                    guard slot > 0, !row.local.isEmpty else { return nil }
+                    return ForwardedPort(id: info.base + slot, local: row.local, kind: row.kind)
                 }
                 self.status = "Connecting..."
-                let page = webURL
+                self.pageURL = webURL
+                self.primaryPort = info.base
+                self.portless = info.portless == true
                 self.timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in
                     DispatchQueue.main.async {
                         guard current == self.generation else { return }
                         let state = self.relay.status
+                        if self.connected != (state == 1) { self.connected = state == 1 }
                         if state == 1 {
                             self.disconnectedSince = nil
                             self.retryDelay = 2
@@ -560,8 +734,8 @@ final class ProTunnel: ObservableObject {
                         }
                         switch state {
                         case 1:
-                            if let page = page {
-                                self.checkPage(page, generation: current)
+                            if self.pageURL != nil {
+                                self.checkPage(generation: current)
                             } else {
                                 let message = self.eaglercraft ? "Webhosting is unavailable on this JESSI Pro instance, but the servers online" : "Connected"
                                 if self.status != message { self.status = message }
@@ -586,7 +760,7 @@ final class ProTunnel: ObservableObject {
 private struct ProTunnelControls: View {
     @ObservedObject private var tunnel = ProTunnel.shared
     var body: some View {
-        Section(header: Text("Public IPv4 tunnel"), footer: Text("Leave uneeded ports blank, some mods may require aditional configuration.")) {
+        Section(header: Text("Public IPv4 tunnel"), footer: Text("Leave unused ports blank. Mods may need their own public ports.")) {
             if tunnel.selected {
                 ForEach(0..<5, id: \.self) { index in
                     HStack {
@@ -604,11 +778,15 @@ private struct ProTunnelControls: View {
                 if let url = tunnel.browserURL {
                     TunnelLinks(webURL: url)
                 }
-                ForEach(tunnel.addresses, id: \.self) { mapping in
+                if let address = tunnel.joinAddress {
+                    TunnelLinks(address: address)
+                }
+                ForEach(tunnel.forwarded) { port in
+                    let endpoint = "\(tunnel.publicHost):\(port.id)"
                     Button {
-                        UIPasteboard.general.string = mapping.components(separatedBy: " → ").first
+                        UIPasteboard.general.string = endpoint
                     } label: {
-                        Label(mapping, systemImage: "doc.on.doc")
+                        Label("\(endpoint) → \(port.local) (\(port.kind.uppercased()))", systemImage: "doc.on.doc")
                     }
                 }
             } else {

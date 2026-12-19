@@ -330,8 +330,6 @@ final class LaunchModel: NSObject, ObservableObject {
     var stopWillCloseApp: Bool { service.stopWillCloseApp }
 
     func stop() {
-        // Stop accepting public connections even if Paper is still saving
-        // or its local shutdown command fails.
         updateServerTunnels(false)
         UIApplication.shared.isIdleTimerDisabled = false
         service.stopServer()
@@ -822,7 +820,7 @@ struct TunnelLinks: View {
         self.init(webURL: webURL, serverAddress: parts?.string ?? webURL.absoluteString)
     }
 
-    init(playitAddress: String) {
+    init(address playitAddress: String) {
         if let url = URL(string: playitAddress), url.host != nil,
            url.scheme == "https" || url.scheme == "http" {
             self.init(webURL: url)
@@ -921,7 +919,6 @@ private struct EaglercraftTunnelCard: View {
     }
 
     private var bottomInset: CGFloat {
-        // The last row's 44-point targets already include space below the icons.
         #if JESSI_TUNNEL
         if usingPro && pro.allocationFailed { return 16 }
         if usingPro && pro.browserURL != nil { return 7 }
@@ -964,7 +961,7 @@ private struct EaglercraftTunnelCard: View {
                     }
                     #endif
                     if !usingPro && hasPlayitAddress {
-                        TunnelLinks(playitAddress: playitAddress)
+                        TunnelLinks(address: playitAddress)
                     }
                 }
                 #if JESSI_TUNNEL
@@ -983,6 +980,31 @@ private struct EaglercraftTunnelCard: View {
         }
     }
 }
+
+#if JESSI_TUNNEL
+private struct JavaAddressCard: View {
+    @ObservedObject private var tunnel = ProTunnel.shared
+
+    var body: some View {
+        if tunnel.selected && tunnel.running {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Minecraft Java").font(.headline)
+                if let address = tunnel.joinAddress {
+                    TunnelLinks(address: address)
+                } else {
+                    Text(tunnel.status).foregroundColor(.secondary)
+                }
+            }
+            .padding([.horizontal, .top], 16)
+            .padding(.bottom, tunnel.joinAddress == nil ? 16 : 7)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color(UIColor.secondarySystemBackground))
+            .cornerRadius(16)
+            .padding(.horizontal, 16)
+        }
+    }
+}
+#endif
 
 struct LaunchView: View {
     @EnvironmentObject var tourManager: TourManager
@@ -1103,6 +1125,9 @@ struct LaunchView: View {
                 if model.isHostingEaglercraft {
                     EaglercraftTunnelCard()
                 }
+                #if JESSI_TUNNEL
+                if !model.isHostingEaglercraft { JavaAddressCard() }
+                #endif
 
                 HStack {
                     Text("Console")
