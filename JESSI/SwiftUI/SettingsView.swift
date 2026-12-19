@@ -1399,30 +1399,32 @@ struct SettingsView: View {
     // - roooobot
     var body: some View {
         let infosection = Group {
-            HStack(alignment: .center, spacing: 2.5) {
-                Text("Service")
-                Spacer()
-                
-                Picker("Tunneling", selection: $tunnelingmodel.selectedserviceid) {
-                    ForEach(tunnelingmodel.availableserviceids, id: \.self) { id in
-                        Text(tunnelingmodel.displayname(for: id)).tag(id)
-                    }
+            Picker("Service", selection: Binding(
+                get: { tunnelingmodel.selectedserviceid },
+                set: { id in
+                    guard id != tunnelingmodel.selectedserviceid else { return }
+                    if tunnelingmodel.selectedserviceid == "playit" { playitmodel.stopifpossible() }
+                    tunnelingmodel.applyandsaveselectedservice(id)
+                    autostartifneeded()
+                    applyUpnpIfNeeded()
                 }
-                .pickerStyle(SegmentedPickerStyle())
-                .frame(maxWidth: 260)
+            )) {
+                ForEach(tunnelingmodel.availableserviceids, id: \.self) { id in
+                    Text(tunnelingmodel.displayname(for: id)).tag(id)
+                }
             }
-            .onChange(of: tunnelingmodel.selectedserviceid) { newval in
-                tunnelingmodel.applyandsaveselectedservice(newval)
-                autostartifneeded()
-            }
+            .pickerStyle(SegmentedPickerStyle())
+            .disabled(playitmodel.isstarting || playitmodel.isstopping || upnpModel.isApplying)
             .normalizedSeparator()
 
-            Toggle("Cloudflare for Eaglercraft", isOn: $eaglercraftCloudflare)
-                .onChange(of: eaglercraftCloudflare) { enabled in
-                    if !enabled { EaglercraftTunnel.shared.stop() }
-                }
-                .normalizedSeparator()
-            
+            if tunnelingmodel.selectedserviceid != "pro" {
+                Toggle("Cloudflare for Eaglercraft", isOn: $eaglercraftCloudflare)
+                    .onChange(of: eaglercraftCloudflare) { enabled in
+                        if !enabled { EaglercraftTunnel.shared.stop() }
+                    }
+                    .normalizedSeparator()
+            }
+
             if isnoneselected {
                 HStack {
                     Text("Use LAN or port forward manually")
@@ -1461,6 +1463,17 @@ struct SettingsView: View {
                     }
                     .normalizedSeparator()
                 }
+            } else if tunnelingmodel.selectedserviceid == "pro" {
+                Button { showProSettings = true } label: {
+                    HStack {
+                        Text("Account and port mappings")
+                        Spacer()
+                        Image(systemName: "chevron.right").foregroundColor(.secondary)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(PlainButtonStyle())
+                .normalizedSeparator()
             } else {
                 if playitmodel.islibrarypresent {
                     HStack {
@@ -1472,20 +1485,7 @@ struct SettingsView: View {
                     .normalizedSeparator()
                     
                     if let address = playitmodel.lastaddr, !address.isEmpty {
-                        HStack {
-                            Text(address)
-                                .font(.system(size: 17, design: .monospaced))
-                                .lineLimit(1)
-                                .truncationMode(.tail)
-                            
-                            Button {
-                                UIPasteboard.general.string = address
-                                UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                            } label: {
-                                Image(systemName: "doc.on.doc")
-                            }
-                            .buttonStyle(BorderlessButtonStyle())
-                        }
+                        TunnelLinks(playitAddress: address)
                         .normalizedSeparator()
                     }
                 } else {
@@ -1536,7 +1536,7 @@ struct SettingsView: View {
                 .buttonStyle(PlainButtonStyle())
                 .disabled(upnpModel.isApplying)
                 .normalizedSeparator()
-            } else if !isnoneselected {
+            } else if tunnelingmodel.selectedserviceid == "playit" {
                 if playitmodel.islibrarypresent {
                     Button {
                         guard playitmodel.verifylibraryreachable() else { return }
@@ -1876,7 +1876,6 @@ struct SettingsView: View {
                 }
                 .buttonStyle(PlainButtonStyle())
                 .normalizedSeparator()
-                .sheet(isPresented: $showProSettings) { ProSettingsView() }
 
                 if model.isMacCatalyst {
                     Button(action: {
@@ -2330,6 +2329,7 @@ struct SettingsView: View {
                 autostartifneeded()
             }
         }
+        .sheet(isPresented: $showProSettings) { ProSettingsView() }
         .onChange(of: serverRunning) { newval in
             if newval {
                 autostartifneeded()

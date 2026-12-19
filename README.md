@@ -104,8 +104,6 @@ If you would like to build JESSI yourself, it's pretty simple. Install Xcode and
 - `scripts/build-ipa.sh` for an ipa for iOS/iPadOS
 - `scripts/build-ipa.sh --macos` for an app for macOS
 
-The iOS build requires Xcode 27.1 or newer for the full iPhone Duo layout. It keeps the iOS 14 deployment target using the undocumented `__DIAGNOSE_INVALID_DEPLOYMENT_TARGET_AS_ERROR=NO` build setting. This is unsupported by Apple and may stop working in a future Xcode release; continue testing on iOS 14 when updating the toolchain or dependencies. GitHub Actions currently uses Xcode 27.1.
-
-There are some limitations that we're currently running into for jailed iOS, that we're not sure are solvable. The main one is that the JVM must run in the same process as the app itself. Because of this, when the JVM is killed in any way, the app is also killed. So, at least for now, if you stop a server or create a forge/neoforge server in the server setup, the app will crash after the java process ends. You will not lose any data from a crash occuring this way, and in fact Crash Reporter on iOS doesn't even detect it as a crash. This is solvable by running the JVM in a seperate process, which is done automatically on macOS and TrollStore.
+Note: the script currently relies on the __DIAGNOSE_INVALID_DEPLOYMENT_TARGET_AS_ERROR=NO option (literally not even documented by apple lmao) to maintain support for both iOS 14 and support the iPhone Duo properly. In theory, this option probably won't be removed anytime soon, but you never know what bullshittery apple may pull in the future in the name of "security".
 
 We're open to feedback and suggestions for features, so if you have any ideas on how JESSI could be improved feel free to contact us in the discord server. Thank you for using JESSI!

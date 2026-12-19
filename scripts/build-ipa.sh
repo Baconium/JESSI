@@ -53,10 +53,15 @@ XCODEBUILD_LOG="$PROJECT_DIR/build/xcodebuild.log"
 mkdir -p "$(dirname "$XCODEBUILD_LOG")"
 rm -f "$XCODEBUILD_LOG"
 
+if [[ "$SDK" == "iphoneos" ]]; then
+  "$PROJECT_DIR/Tunnel/build.sh"
+fi
+
 run_xcodebuild() {
   local destination="$1"
   xcodebuild \
     -project "$PROJECT_DIR/JESSI.xcodeproj" \
+    -xcconfig "$PROJECT_DIR/Tunnel/Tunnel.xcconfig" \
     -scheme "$SCHEME" \
     -configuration "$CONFIGURATION" \
     -sdk "$SDK" \
@@ -121,7 +126,7 @@ if [[ ! -d "$APP_DIR" ]]; then
 fi
 
 if [[ "$BUILD_MACOS" != "1" ]]; then
-  python3 "$PROJECT_DIR/scripts/verify-ios-build.py" "$APP_DIR"
+  bash "$PROJECT_DIR/scripts/verify-ios-build.sh" "$APP_DIR"
 fi
 
 if [[ "$BUILD_MACOS" == "1" ]]; then

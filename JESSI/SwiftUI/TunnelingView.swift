@@ -12,30 +12,36 @@ final class TunnelingModel: ObservableObject {
         let downloadURLs: [URL]?
     }
 
-    static let services: [ServiceInfo] = [
-        ServiceInfo(
-            id: "playit",
-            name: "Playit",
-            fileName: "libplayit_agent.dylib",
-            // if baconium dot dev doesnt have the shit for whatever reason, download the shit from github instead (israeli signature missing version)
-            downloadURLs: [
-                URL(string: "https://baconium.dev/jessi/playit/libplayit_agent.dylib"),
-                URL(string: "https://github.com/rooootdev/playit-ios/releases/download/latest/libplayit_agent.dylib")
-            ].compactMap { $0 }
-        ),
-        ServiceInfo(
-            id: "upnp",
-            name: "UPnP",
-            fileName: nil,
-            downloadURLs: nil
-        ),
-        ServiceInfo(
-            id: "none",
-            name: "None",
-            fileName: nil,
-            downloadURLs: nil
-        )
-    ]
+    static let services: [ServiceInfo] = {
+        var choices = [
+            ServiceInfo(
+                id: "playit",
+                name: "Playit",
+                fileName: "libplayit_agent.dylib",
+                // if baconium dot dev doesnt have the shit for whatever reason, download the shit from github instead (israeli signature missing version)
+                downloadURLs: [
+                    URL(string: "https://baconium.dev/jessi/playit/libplayit_agent.dylib"),
+                    URL(string: "https://github.com/rooootdev/playit-ios/releases/download/latest/libplayit_agent.dylib")
+                ].compactMap { $0 }
+            ),
+            ServiceInfo(
+                id: "upnp",
+                name: "UPnP",
+                fileName: nil,
+                downloadURLs: nil
+            ),
+            ServiceInfo(
+                id: "none",
+                name: "None",
+                fileName: nil,
+                downloadURLs: nil
+            )
+        ]
+        #if JESSI_TUNNEL
+        choices.insert(ServiceInfo(id: "pro", name: "JESSI Pro", fileName: nil, downloadURLs: nil), at: 1)
+        #endif
+        return choices
+    }()
 
     var allServices: [ServiceInfo] { Self.services }
 
@@ -46,11 +52,15 @@ final class TunnelingModel: ObservableObject {
     @Published var installerrormsg: String? = nil
     @Published var showinstallerror: Bool = false
 
-    private let selectedKey = "jessi.tunnel.service"
+    static let selectedKey = "jessi.tunnel.service"
+
+    static var selectedService: String {
+        let saved = UserDefaults.standard.string(forKey: selectedKey)
+        return services.first(where: { $0.id == saved })?.id ?? "playit"
+    }
 
     init() {
-        let stored = UserDefaults.standard.string(forKey: selectedKey)
-        selectedserviceid = stored ?? allServices.first?.id ?? ""
+        selectedserviceid = Self.selectedService
 
         refreshinstalledservices()
         refreshavailableservices()
@@ -58,7 +68,10 @@ final class TunnelingModel: ObservableObject {
 
     func applyandsaveselectedservice(_ id: String) {
         selectedserviceid = id
-        UserDefaults.standard.set(id, forKey: selectedKey)
+        UserDefaults.standard.set(id, forKey: Self.selectedKey)
+        #if JESSI_TUNNEL
+        ProTunnel.shared.selectionChanged()
+        #endif
     }
 
     func displayname(for id: String) -> String {
@@ -287,6 +300,7 @@ final class TunnelingModel: ObservableObject {
 
     static func autoinstallplayitondemand() {
         let defaults = UserDefaults.standard
+        guard selectedService == "playit" else { return }
         let autoKey = "jessi.tunnel.autoInstall.started"
         guard !defaults.bool(forKey: autoKey) else { return }
         guard !autoinstallattempted else { return }
@@ -483,6 +497,7 @@ final class PlayitModel: ObservableObject {
     }
 
     func startifpossible() {
+        guard TunnelingModel.selectedService == "playit" else { return }
         if isstarting || isstopping { return }
         if worker != nil || process != nil {
             startstatuspolling()

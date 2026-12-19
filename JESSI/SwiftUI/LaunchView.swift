@@ -84,6 +84,7 @@ final class LaunchModel: NSObject, ObservableObject {
         }
     }
     @Published var isRunning: Bool = false
+    @Published private(set) var isHostingEaglercraft = false
     @Published var isPreparingResourcePack: Bool = false
     @Published var isEnablingJIT: Bool = false
     private var jitPhaseObserver: AnyCancellable?
@@ -128,11 +129,18 @@ final class LaunchModel: NSObject, ObservableObject {
         updatePropertiesManager()
     }
 
-    private func updateEaglercraftTunnel(_ isRunning: Bool) {
-        guard isRunning else { return EaglercraftTunnel.shared.stop() }
+    private func updateServerTunnels(_ running: Bool) {
         let path = (service.serversRoot() as NSString).appendingPathComponent(selectedServer)
-        guard Eaglercraft.isEaglercraftServer(at: path) else { return }
-        EaglercraftTunnel.shared.start(gamePort: Eaglercraft.serverPort(at: path))
+        let eagler = running && Eaglercraft.isEaglercraftServer(at: path)
+        isHostingEaglercraft = eagler
+        let gamePort = eagler ? Eaglercraft.serverPort(at: path) : nil
+        #if JESSI_TUNNEL
+        let port = gamePort.map(String.init) ?? propertiesManager?.getProperty(key: "server-port") ?? ""
+        ProTunnel.shared.serverChanged(running, port: port, eaglercraft: eagler)
+        if ProTunnel.shared.handlesEaglercraft { return }
+        #endif
+        guard let gamePort = gamePort else { return EaglercraftTunnel.shared.stop() }
+        EaglercraftTunnel.shared.start(gamePort: gamePort)
     }
 
     private func updatePropertiesManager() {
@@ -322,6 +330,9 @@ final class LaunchModel: NSObject, ObservableObject {
     var stopWillCloseApp: Bool { service.stopWillCloseApp }
 
     func stop() {
+        // Stop accepting public connections even if Paper is still saving
+        // or its local shutdown command fails.
+        updateServerTunnels(false)
         UIApplication.shared.isIdleTimerDisabled = false
         service.stopServer()
     }
@@ -453,7 +464,7 @@ extension LaunchModel: JessiServerServiceDelegate {
         DispatchQueue.main.async {
             self.isRunning = isRunning
             RelaySession.shared.setServerRunning(isRunning, serverRoot: self.propertiesManager?.serverRoot)
-            self.updateEaglercraftTunnel(isRunning)
+            self.updateServerTunnels(isRunning)
             if !isRunning {
                 UIApplication.shared.isIdleTimerDisabled = false
             }
@@ -794,58 +805,188 @@ struct AdvancedSettingsView: View {
     }
 }
 
-private struct EaglercraftTunnelCard: View {
-    let state: EaglercraftTunnel.State
+struct TunnelLinks: View {
+    let webURL: URL?
+    let serverAddress: String
+    @Environment(\.sizeCategory) private var sizeCategory
+
+    private init(webURL: URL?, serverAddress: String) {
+        self.webURL = webURL
+        self.serverAddress = serverAddress
+    }
+
+    init(webURL: URL) {
+        var parts = URLComponents(url: webURL, resolvingAgainstBaseURL: false)
+        parts?.scheme = webURL.scheme == "https" ? "wss" : "ws"
+        if parts?.path.isEmpty == true { parts?.path = "/" }
+        self.init(webURL: webURL, serverAddress: parts?.string ?? webURL.absoluteString)
+    }
+
+    init(playitAddress: String) {
+        if let url = URL(string: playitAddress), url.host != nil,
+           url.scheme == "https" || url.scheme == "http" {
+            self.init(webURL: url)
+        } else {
+            self.init(webURL: nil, serverAddress: playitAddress)
+        }
+    }
+
+    private func copyButton(_ title: LocalizedStringKey, value: String) -> some View {
+        Button {
+            UIPasteboard.general.string = value
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: "doc.on.doc").accessibilityHidden(true)
+                Text(title)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(minHeight: 44, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(BorderlessButtonStyle())
+    }
+
+    @ViewBuilder private var actions: some View {
+        if let url = webURL {
+            copyButton("Copy web URL", value: url.absoluteString)
+            copyButton("Copy server URL", value: serverAddress)
+        } else {
+            copyButton("Copy server address", value: serverAddress)
+        }
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Online (Cloudflare)")
-                .font(.headline)
-            switch state {
-            case .downloading(let progress):
-                Text("Downloading Cloudflare...")
-                    .font(.subheadline)
-                    .foregroundColor(.secondary)
-                ProgressView(value: progress)
-                    .progressViewStyle(LinearProgressViewStyle())
-            case .starting:
-                HStack(spacing: 8) {
-                    ProgressView()
-                    Text("Connecting to Cloudflare...")
-                        .font(.subheadline)
-                        .foregroundColor(.secondary)
-                }
-            case .online(let url):
-                HStack {
-                    Text(verbatim: url)
-                        .font(.system(.subheadline, design: .monospaced))
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                    Spacer()
-                    Button("Copy") {
-                        UIPasteboard.general.string = url
+        VStack(alignment: .leading, spacing: 2) {
+            Group {
+                if let url = webURL {
+                    Link(destination: url) {
+                        let address = Text(verbatim: url.absoluteString).foregroundColor(.primary)
+                        if #available(iOS 16, *) {
+                            ViewThatFits(in: .horizontal) {
+                                address.fixedSize()
+                                address.font(.footnote).fixedSize()
+                                address
+                            }
+                        } else {
+                            address.font(.footnote)
+                        }
                     }
-                    .font(.system(size: 14, weight: .semibold))
+                    .buttonStyle(PlainButtonStyle())
+                    .accentColor(.primary)
+                } else {
+                    Text(verbatim: serverAddress).foregroundColor(.primary)
                 }
-            case .failed(let message):
-                Text(message)
-                    .font(.subheadline)
-                    .foregroundColor(.orange)
-            case .off:
-                EmptyView()
+            }
+            .multilineTextAlignment(.leading)
+            .allowsTightening(true)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            if #available(iOS 16, *) {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 18) { actions }.fixedSize(horizontal: true, vertical: false)
+                    VStack(alignment: .leading, spacing: 0) { actions }
+                }
+            } else if sizeCategory.isAccessibilityCategory {
+                VStack(alignment: .leading, spacing: 0) { actions }
+            } else {
+                HStack(spacing: 16) { actions }
             }
         }
-        .padding(16)
+        .font(.subheadline)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(UIColor.secondarySystemBackground))
-        .cornerRadius(16)
+    }
+}
+
+private struct EaglercraftTunnelCard: View {
+    @ObservedObject private var cloudflare = EaglercraftTunnel.shared
+    @AppStorage(TunnelingModel.selectedKey) private var service = "playit"
+    @AppStorage("jessi.playit.lastaddress") private var playitAddress = ""
+    @AppStorage("jessi.playit.status") private var playitStatus = ""
+    #if JESSI_TUNNEL
+    @ObservedObject private var pro = ProTunnel.shared
+    #endif
+
+    private var usingPro: Bool {
+        #if JESSI_TUNNEL
+        return pro.handlesEaglercraft
+        #else
+        return false
+        #endif
+    }
+
+    private var hasPlayitAddress: Bool {
+        service == "playit" && playitStatus == "Connected" && !playitAddress.isEmpty
+    }
+
+    private var bottomInset: CGFloat {
+        // The last row's 44-point targets already include space below the icons.
+        #if JESSI_TUNNEL
+        if usingPro && pro.allocationFailed { return 16 }
+        if usingPro && pro.browserURL != nil { return 7 }
+        #endif
+        if case .online = cloudflare.state { return 7 }
+        if cloudflare.state == .off && !usingPro && hasPlayitAddress { return 7 }
+        return 16
+    }
+
+    var body: some View {
+        if usingPro || cloudflare.state != .off || hasPlayitAddress {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Eaglercraft").font(.headline)
+                switch cloudflare.state {
+                case .downloading(let progress):
+                    Text("Downloading Cloudflare…").foregroundColor(.secondary)
+                    ProgressView(value: progress).progressViewStyle(LinearProgressViewStyle())
+                case .starting:
+                    HStack {
+                        ProgressView()
+                        Text("Connecting…").foregroundColor(.secondary)
+                    }
+                case .online(let address):
+                    if let url = URL(string: address) {
+                        TunnelLinks(webURL: url)
+                    }
+                case .failed(let message):
+                    Text(message).foregroundColor(.orange)
+                case .off:
+                    #if JESSI_TUNNEL
+                    if usingPro {
+                        if let url = pro.browserURL {
+                            TunnelLinks(webURL: url)
+                        } else {
+                            Text(pro.status).foregroundColor(.secondary)
+                            if pro.allocationFailed && EaglercraftTunnel.isEnabled {
+                                Button("Use Cloudflare for this session") { pro.useCloudflareOnce() }
+                            }
+                        }
+                    }
+                    #endif
+                    if !usingPro && hasPlayitAddress {
+                        TunnelLinks(playitAddress: playitAddress)
+                    }
+                }
+                #if JESSI_TUNNEL
+                if usingPro && pro.allocationFailed {
+                    Button("Retry JESSI Pro") { pro.retryAllocation() }
+                }
+                #endif
+            }
+            .font(.subheadline)
+            .padding([.horizontal, .top], 16)
+            .padding(.bottom, bottomInset)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color(UIColor.secondarySystemBackground))
+            .cornerRadius(16)
+            .padding(.horizontal, 16)
+        }
     }
 }
 
 struct LaunchView: View {
     @EnvironmentObject var tourManager: TourManager
     @StateObject private var model = LaunchModel()
-    @ObservedObject private var eaglercraftTunnel = EaglercraftTunnel.shared
     @State private var exitAfterStopRequested = false
     @State private var showAdvancedSettings = false
 
@@ -959,9 +1100,8 @@ struct LaunchView: View {
                 .padding(.horizontal, 16)
                 .padding(.top, 16)
 
-                if eaglercraftTunnel.state != .off {
-                    EaglercraftTunnelCard(state: eaglercraftTunnel.state)
-                        .padding(.horizontal, 16)
+                if model.isHostingEaglercraft {
+                    EaglercraftTunnelCard()
                 }
 
                 HStack {

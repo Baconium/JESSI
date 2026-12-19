@@ -25,3 +25,7 @@ int jessi_spawn_tool(int argc, char *argv[]);
 - (void)setRequestCompletionBlock:(void (^ _Nullable)(NSUUID * _Nonnull uuid, NSArray * _Nullable extensionItems))completionBlock;
 - (void)setRequestInterruptionBlock:(void (^ _Nullable)(NSUUID * _Nonnull uuid))interruptionBlock;
 @end
+
+int JessiStart(const char * _Nonnull settings);
+int JessiStatus(void);
+void JessiStop(void);

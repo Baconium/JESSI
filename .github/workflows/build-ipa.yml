@@ -44,6 +44,14 @@ jobs:
           brew update
           brew install ldid || true
 
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: Tunnel/go.mod
+          cache-dependency-path: Tunnel/go.sum
+
+      - name: build embedded FRP client
+        run: ./Tunnel/build.sh
+
       - name: build ipa
         run: |
           set -euo pipefail
@@ -65,6 +73,7 @@ jobs:
           set +e
           xcodebuild \
             -project "$PROJECT_DIR/JESSI.xcodeproj" \
+            -xcconfig "$PROJECT_DIR/Tunnel/Tunnel.xcconfig" \
             -scheme "$SCHEME" \
             -configuration "$CONFIGURATION" \
             -sdk iphoneos \
@@ -87,7 +96,7 @@ jobs:
           fi
 
           APP_DIR="$DERIVED_DATA_DIR/Build/Products/${CONFIGURATION}-iphoneos/${APP_NAME}.app"
-          python3 "$PROJECT_DIR/scripts/verify-ios-build.py" "$APP_DIR"
+          bash "$PROJECT_DIR/scripts/verify-ios-build.sh" "$APP_DIR"
 
           mkdir -p "$PAYLOAD_DIR"
           DEST_APP="$PAYLOAD_DIR/${APP_NAME}.app"

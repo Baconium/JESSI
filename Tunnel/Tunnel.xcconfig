@@ -1,0 +1,2 @@
+SWIFT_ACTIVE_COMPILATION_CONDITIONS[sdk=iphoneos*] = $(inherited) JESSI_TUNNEL
+OTHER_LDFLAGS[sdk=iphoneos*] = $(inherited) "$(SRCROOT)/Tunnel/build/libJessiTunnel.a" -framework Security -framework CoreFoundation -framework SystemConfiguration -lresolv
