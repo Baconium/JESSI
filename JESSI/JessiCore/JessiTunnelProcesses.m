@@ -19,6 +19,42 @@ static void jessi_child_watch_parent(dispatch_block_t onExit) {
     if (getppid() != parent) onExit();
 }
 
+#if JESSI_TUNNEL
+extern int JessiStart(const char *settings);
+extern int JessiStatus(void);
+extern void JessiStop(void);
+
+int jessi_pro_main(void) {
+    @autoreleasepool {
+        if (getppid() <= 1) return 1;
+        dispatch_semaphore_t stopped = dispatch_semaphore_create(0);
+        signal(SIGTERM, SIG_IGN);
+        g_terminateSource = dispatch_source_create(DISPATCH_SOURCE_TYPE_SIGNAL, SIGTERM, 0,
+                                                   dispatch_get_global_queue(QOS_CLASS_UTILITY, 0));
+        dispatch_source_set_event_handler(g_terminateSource, ^{ dispatch_semaphore_signal(stopped); });
+        dispatch_resume(g_terminateSource);
+        jessi_child_watch_parent(^{ dispatch_semaphore_signal(stopped); });
+
+        NSData *data = [[NSFileHandle fileHandleWithStandardInput] readDataToEndOfFile];
+        NSString *json = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
+        if (!json.length || !JessiStart(json.UTF8String)) return 1;
+
+        int last = -1;
+        while (1) {
+            int8_t state = (int8_t)JessiStatus();
+            if (state == -1) return 1;
+            if (state != last) {
+                if (write(3, &state, sizeof(state)) != sizeof(state)) break;
+                last = state;
+            }
+            if (dispatch_semaphore_wait(stopped, dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC)) == 0) break;
+        }
+        JessiStop();
+        return 0;
+    }
+}
+#endif
+
 static void *jessi_child_load(const char *path, const char *name) {
     void *handle = jessi_dlopen_with_dyld_bypass(path, RTLD_NOW);
     if (!handle) {
@@ -49,7 +85,7 @@ int jessi_cloudflared_main(int argc, char *argv[]) {
     if (!handle) return 254;
     JessiCloudflaredRunFn run = (JessiCloudflaredRunFn)dlsym(handle, "cloudflared_run");
     if (!run) {
-        fprintf(stderr, "The Cloudflare library is missing cloudflared_run\n");
+        fprintf(stderr, "Cloudflare library is missing cloudflared_run\n");
         return 254;
     }
 

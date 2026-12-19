@@ -91,11 +91,20 @@ JESSI is still being actively developed, and plenty of more features will come. 
 - Server memory allocation slider
 - Easy to use server creator, with support for several server softwares
 - A file manager that allows you to easily manage several servers
-- Network tunneling via playit.gg and UPnP support
+- Network tunneling via JESSI Pro and playit.gg, plus UPnP support
 - Integrated mod, modpack, resource pack, and datapack downloading via Modrinth and CurseForge
 - Automatic resource pack merger
 - Keep alive, run the server in the background even with the screen off
 - Server config GUI
+
+## Keeping JESSI Pro online
+
+Choose **JESSI Pro** under **Settings → Connection**, then select a method under **KeepAlive** and enable **Keep alive in background**.
+
+- **Jailbreak** and **TrollStore** run the Pro tunnel in a separate process while hosting. Leave **Disable child processes** off so the server can still answer when iOS suspends the interface.
+- **Audio** keeps the tunnel in the app and uses silent playback. **Location** uses background location updates with Always permission and falls back to audio if permission is unavailable.
+
+Switching between the separate process and the in-app tunnel reconnects the relay and can disconnect players. Stopping the server, signing out, or quitting JESSI closes the tunnel.
 
 # Building/Miscellaneous extra info
 

@@ -17,7 +17,7 @@ final class JessiChildProcess {
         self.logURL = logURL
     }
 
-    static func spawn(_ arguments: [String], logURL: URL, input: Data? = nil, onExit: @escaping (Int32) -> Void) throws -> JessiChildProcess {
+    static func spawn(_ arguments: [String], logURL: URL, input: Data? = nil, statusPipe: Pipe? = nil, onExit: @escaping (Int32) -> Void) throws -> JessiChildProcess {
         guard let executable = Bundle.main.executablePath else { throw POSIXError(.ENOENT) }
         try? FileManager.default.createDirectory(at: logURL.deletingLastPathComponent(), withIntermediateDirectories: true)
 
@@ -40,6 +40,9 @@ final class JessiChildProcess {
         }
         posix_spawn_file_actions_addopen(&actions, STDOUT_FILENO, logURL.path, O_WRONLY | O_CREAT | O_TRUNC, 0o644)
         posix_spawn_file_actions_adddup2(&actions, STDOUT_FILENO, STDERR_FILENO)
+        if let statusPipe = statusPipe {
+            posix_spawn_file_actions_adddup2(&actions, statusPipe.fileHandleForWriting.fileDescriptor, 3)
+        }
         var attributes: posix_spawnattr_t?
         posix_spawnattr_init(&attributes)
         defer { posix_spawnattr_destroy(&attributes) }
@@ -92,3 +95,53 @@ final class JessiChildProcess {
         return text.split(whereSeparator: \.isNewline).last.map { String($0).trimmingCharacters(in: .whitespaces) }.flatMap { $0.isEmpty ? nil : $0 }
     }
 }
+
+#if JESSI_TUNNEL
+final class ProRelay {
+    private var process: JessiChildProcess?
+    private var reader: FileHandle?
+    private var childStatus: Int32 = 0
+
+    var usesChild: Bool { process != nil }
+
+    var status: Int32 {
+        guard let process else { return JessiStatus() }
+        return process.exited ? -1 : childStatus
+    }
+
+    func start(_ configuration: Data, inChild: Bool) throws {
+        if !inChild {
+            guard String(decoding: configuration, as: UTF8.self).withCString({ JessiStart($0) }) == 1 else {
+                throw POSIXError(.EIO)
+            }
+            return
+        }
+
+        let pipe = Pipe()
+        defer { pipe.fileHandleForWriting.closeFile() }
+        childStatus = 0
+        process = try JessiChildProcess.spawn(["--pro-tunnel"], logURL: URL(fileURLWithPath: "/dev/null"),
+                                              input: configuration, statusPipe: pipe) { _ in }
+        reader = pipe.fileHandleForReading
+        reader?.readabilityHandler = { [weak self] handle in
+            let data = handle.availableData
+            if data.isEmpty { handle.readabilityHandler = nil }
+            DispatchQueue.main.async {
+                guard let self, self.reader === handle else { return }
+                self.childStatus = data.last.map { Int32(Int8(bitPattern: $0)) } ?? -1
+            }
+        }
+    }
+
+    func stop() {
+        if let process {
+            reader?.readabilityHandler = nil
+            reader = nil
+            process.terminate()
+            self.process = nil
+        } else {
+            JessiStop()
+        }
+    }
+}
+#endif

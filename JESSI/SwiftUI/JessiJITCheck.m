@@ -210,8 +210,9 @@ BOOL jessi_is_txm_device(void) {
 }
 
 BOOL jessi_is_trollstore_installed(void) {
-    NSString *tsPath = [NSString stringWithFormat:@"%@/../_TrollStore", NSBundle.mainBundle.bundlePath];
-    return access(tsPath.UTF8String, F_OK) == 0;
+    NSString *container = NSBundle.mainBundle.bundlePath.stringByDeletingLastPathComponent;
+    return access([container stringByAppendingPathComponent:@"_TrollStore"].fileSystemRepresentation, F_OK) == 0 ||
+           access([container stringByAppendingPathComponent:@"_TrollStoreLite"].fileSystemRepresentation, F_OK) == 0;
 }
 
 static NSString *jessi_jailbreak_scheme(void) {

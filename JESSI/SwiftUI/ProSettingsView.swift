@@ -373,6 +373,10 @@ final class ProTunnel: ObservableObject {
     private var serverPort = ""
     private var generation = UUID()
     private var timer: Timer?
+    private let relay = ProRelay()
+    private var disconnectedSince: Date?
+    private var retry: DispatchWorkItem?
+    private var retryDelay: TimeInterval = 2
     private let defaults = UserDefaults.standard
 
     private init() {
@@ -380,6 +384,17 @@ final class ProTunnel: ObservableObject {
            let saved = try? JSONDecoder().decode([TunnelPort].self, from: data), saved.count == 5 {
             extras = saved
         }
+    }
+
+    private var useBackgroundRelay: Bool {
+        guard JessiChildProcess.isSupported, keepalivemgr.shared.method == .trollstore else { return false }
+        let settings = JessiSettings.shared()
+        return settings.runInBackground && !settings.disableSeparateJVMProcessOnTrollStore
+    }
+
+    func keepAliveChanged() {
+        guard selected, running, timer != nil, relay.usesChild != useBackgroundRelay else { return }
+        reconnect()
     }
 
     func signedOut() {
@@ -429,12 +444,15 @@ final class ProTunnel: ObservableObject {
     private func stop() {
         allocationFailed = false
         generation = UUID()
+        retry?.cancel()
+        retry = nil
+        disconnectedSince = nil
         timer?.invalidate()
         timer = nil
         pageProbe?.cancel()
         pageProbe = nil
         browserURL = nil
-        JessiStop()
+        relay.stop()
         addresses = []
         status = "Stopped"
     }
@@ -450,7 +468,7 @@ final class ProTunnel: ObservableObject {
                 guard let self = self, self.generation == current else { return }
                 self.pageProbe = nil
                 guard (response as? HTTPURLResponse)?.statusCode == 200,
-                      let data = data, !data.isEmpty, JessiStatus() == 1 else { return }
+                      let data = data, !data.isEmpty, self.relay.status == 1 else { return }
                 self.browserURL = url
                 self.status = "Connected"
             }
@@ -458,12 +476,38 @@ final class ProTunnel: ObservableObject {
         pageProbe?.resume()
     }
 
+    private func scheduleReconnect() {
+        stop()
+        guard selected, running else { return }
+        let current = generation
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, self.generation == current, self.selected, self.running else { return }
+            self.reconnect()
+        }
+        retry = work
+        status = "Reconnecting to JESSI Pro…"
+        DispatchQueue.main.asyncAfter(deadline: .now() + retryDelay, execute: work)
+        retryDelay = min(60, retryDelay * 2)
+    }
+
+    private func reconnect() {
+        guard let data = defaults.data(forKey: "pro.tunnel.ports"),
+              let saved = try? JSONDecoder().decode([TunnelPort].self, from: data),
+              saved.count == 5 else { return }
+        connect(saved)
+    }
+
     fileprivate func apply() {
+        retryDelay = 2
+        connect(extras)
+    }
+
+    private func connect(_ mappings: [TunnelPort]) {
         stop()
         guard selected else { return }
         if eaglercraft { EaglercraftTunnel.shared.stop() }
         var ports = [[String: Any]]()
-        let rows = [TunnelPort(local: running ? serverPort : "25565")] + extras
+        let rows = [TunnelPort(local: running ? serverPort : "25565")] + mappings
         for (slot, row) in rows.enumerated() where !row.local.isEmpty {
             guard let local = UInt16(row.local), local > 0 else {
                 status = "Ports must be in range of 1-65535."
@@ -471,7 +515,7 @@ final class ProTunnel: ObservableObject {
             }
             ports.append(["slot": slot, "local": Int(local), "kind": row.kind])
         }
-        defaults.set(try? JSONEncoder().encode(extras), forKey: "pro.tunnel.ports")
+        defaults.set(try? JSONEncoder().encode(mappings), forKey: "pro.tunnel.ports")
         guard running else { status = "Waiting for Minecraft..."; return }
         guard let login = try? ProKeychain.read() else { status = "Please sign in to JESSI Pro."; return }
         status = "Requesting ports..."
@@ -490,10 +534,8 @@ final class ProTunnel: ObservableObject {
                     webURL = url
                 }
                 let json = try JSONSerialization.data(withJSONObject: config)
-                guard String(decoding: json, as: UTF8.self).withCString({ JessiStart($0) }) == 1 else {
-                    self.status = "Could not start FRP."
-                    return
-                }
+                try self.relay.start(json, inChild: self.useBackgroundRelay)
+                self.disconnectedSince = Date()
                 self.addresses = rows.enumerated().compactMap { slot, row in
                     guard !row.local.isEmpty else { return nil }
                     return "\(info.address):\(info.base + slot) → \(row.local) (\(row.kind.uppercased()))"
@@ -503,8 +545,19 @@ final class ProTunnel: ObservableObject {
                 self.timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in
                     DispatchQueue.main.async {
                         guard current == self.generation else { return }
-                        let state = JessiStatus()
-                        if state != 1 { self.browserURL = nil }
+                        let state = self.relay.status
+                        if state == 1 {
+                            self.disconnectedSince = nil
+                            self.retryDelay = 2
+                        } else {
+                            self.browserURL = nil
+                            if self.disconnectedSince == nil { self.disconnectedSince = Date() }
+                            if state == 0, let since = self.disconnectedSince,
+                               Date().timeIntervalSince(since) >= 120 {
+                                self.scheduleReconnect()
+                                return
+                            }
+                        }
                         switch state {
                         case 1:
                             if let page = page {
@@ -516,11 +569,12 @@ final class ProTunnel: ObservableObject {
                         case 0: self.status = "Connecting..."
                         case -2: self.status = "Port registration failed! Retrying..."
                         default:
-                            self.stop()
-                            self.status = "JESSI Pro connection failed. Apply to retry."
+                            self.scheduleReconnect()
                         }
                     }
                 }
+            } catch let error as URLError where [.notConnectedToInternet, .networkConnectionLost, .timedOut, .cannotConnectToHost, .cannotFindHost, .dnsLookupFailed].contains(error.code) {
+                self.scheduleReconnect()
             } catch {
                 self.status = error.localizedDescription
                 self.allocationFailed = true

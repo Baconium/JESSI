@@ -12,6 +12,9 @@ int jessi_server_main(int argc, char *argv[]);
 int jessi_tool_main(int argc, char *argv[]);
 int jessi_cloudflared_main(int argc, char *argv[]);
 int jessi_playit_main(int argc, char *argv[]);
+#if JESSI_TUNNEL
+int jessi_pro_main(void);
+#endif
 
 static BOOL streq(const char *a, const char *b) {
     return (a && b && strcmp(a, b) == 0);
@@ -74,6 +77,12 @@ __attribute__((visibility("default"))) int main(int argc, char *argv[]) {
     if (argc > 1 && argv[1] && streq(argv[1], "--cloudflared")) {
         return jessi_cloudflared_main(argc - 1, argv + 1);
     }
+
+#if JESSI_TUNNEL
+    if (argc == 2 && streq(argv[1], "--pro-tunnel")) {
+        return jessi_pro_main();
+    }
+#endif
 
     if (argc > 1 && argv[1] && streq(argv[1], "--playit")) {
         return jessi_playit_main(argc - 1, argv + 1);

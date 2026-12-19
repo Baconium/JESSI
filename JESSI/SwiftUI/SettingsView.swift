@@ -35,6 +35,7 @@ final class keepalivemgr: NSObject, CLLocationManagerDelegate {
 
     private let locationmgr = CLLocationManager()
     private var audioplayer: AVAudioPlayer?
+    private var locationFailed = false
     private(set) var isrunning = false
     var authstat: CLAuthorizationStatus { currentauthstat() }
     var appgroupid = Bundle.main.object(forInfoDictionaryKey: "APP_GROUP_ID") as? String
@@ -45,6 +46,8 @@ final class keepalivemgr: NSObject, CLLocationManagerDelegate {
         let center = NotificationCenter.default
         center.addObserver(self, selector: #selector(audiointerrupted(_:)), name: AVAudioSession.interruptionNotification, object: nil)
         center.addObserver(self, selector: #selector(audioservicesreset), name: AVAudioSession.mediaServicesWereResetNotification, object: nil)
+        center.addObserver(self, selector: #selector(restoreAudio), name: UIApplication.willResignActiveNotification, object: nil)
+        center.addObserver(self, selector: #selector(restoreAudio), name: UIApplication.didBecomeActiveNotification, object: nil)
         locationmgr.delegate = self
         locationmgr.distanceFilter = CLLocationDistanceMax
         locationmgr.pausesLocationUpdatesAutomatically = false
@@ -74,12 +77,16 @@ final class keepalivemgr: NSObject, CLLocationManagerDelegate {
     }
 
     var method: keepalivemethod {
-        keepalivemethod(rawValue: UserDefaults.standard.string(forKey: Self.methodkey) ?? "") ?? .location
+        let saved = keepalivemethod(rawValue: UserDefaults.standard.string(forKey: Self.methodkey) ?? "") ?? .audio
+        return saved == .trollstore && !jessi_has_trollstore_privileges() ? .audio : saved
     }
 
     func setmethod(raw: String) {
-        let resolved = keepalivemethod(rawValue: raw) ?? .location
+        let resolved = keepalivemethod(rawValue: raw) ?? .audio
         UserDefaults.standard.set(resolved.rawValue, forKey: Self.methodkey)
+        #if JESSI_TUNNEL
+        ProTunnel.shared.keepAliveChanged()
+        #endif
         if UserDefaults.standard.bool(forKey: Self.enabledkey) {
             start()
         } else {
@@ -93,7 +100,7 @@ final class keepalivemgr: NSObject, CLLocationManagerDelegate {
 
     private func start() {
         stop()
-
+        locationFailed = false
         switch method {
         case .location:
             let status = currentauthstat()
@@ -110,12 +117,12 @@ final class keepalivemgr: NSObject, CLLocationManagerDelegate {
         case .audio:
             isrunning = keepaliveaudio()
         case .trollstore:
-            stop()
+            break
         }
     }
 
     var usesaudiofallback: Bool {
-        method == .location && currentauthstat() != .authorizedAlways
+        method == .location && (locationFailed || currentauthstat() != .authorizedAlways)
     }
 
     private func stop() {
@@ -134,7 +141,7 @@ final class keepalivemgr: NSObject, CLLocationManagerDelegate {
 
     private func handleauthchange(_ status: CLAuthorizationStatus) {
         NotificationCenter.default.post(name: Self.authchangednotif, object: nil)
-        if status != .notDetermined, UserDefaults.standard.bool(forKey: Self.enabledkey) {
+        if method == .location, status != .notDetermined, UserDefaults.standard.bool(forKey: Self.enabledkey) {
             start()
         }
     }
@@ -150,6 +157,10 @@ final class keepalivemgr: NSObject, CLLocationManagerDelegate {
             self.audioplayer = nil
             self.resumeaudioifneeded()
         }
+    }
+
+    @objc private func restoreAudio() {
+        if audioplayer?.isPlaying != true { resumeaudioifneeded() }
     }
 
     private func resumeaudioifneeded() {
@@ -175,9 +186,11 @@ final class keepalivemgr: NSObject, CLLocationManagerDelegate {
     }
 
     func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
-        if let clErr = error as? CLError, clErr.code == .denied {
-            stop()
-        }
+        guard method == .location, UserDefaults.standard.bool(forKey: Self.enabledkey),
+              let clErr = error as? CLError, clErr.code == .denied else { return }
+        locationmgr.stopUpdatingLocation()
+        locationFailed = true
+        resumeaudioifneeded()
     }
 
     private func keepaliveaudio() -> Bool {
@@ -1139,6 +1152,9 @@ struct SettingsView: View {
                 set: { newValue in
                     model.runInBackground = newValue
                     model.applyAndSaveFlags()
+                    #if JESSI_TUNNEL
+                    ProTunnel.shared.keepAliveChanged()
+                    #endif
                 }
             )
         }
@@ -1859,9 +1875,11 @@ struct SettingsView: View {
                     Text("Plays silent audio while the app is closed to keep it alive.")
                 }
                 if keepalivemethod == .trollstore {
-                    Text(model.isJailbreak
-                         ? "Keeps the app alive using the jailbreak build's entitlements."
-                         : "Requires TrollStore. Keeps the app alive using TrollStore entitlements.")
+                    if model.disableSeparateJVMProcessOnTrollStore {
+                        Text("Turn off Disable child processes for background hosting, or choose Audio or Location.")
+                    } else {
+                        Text("Runs the Java server and JESSI Pro tunnel in separate processes while hosting.")
+                    }
                 }
             }
             
@@ -1902,6 +1920,9 @@ struct SettingsView: View {
                         set: { newValue in
                             model.disableSeparateJVMProcessOnTrollStore = newValue
                             model.applyAndSaveFlags()
+                            #if JESSI_TUNNEL
+                            ProTunnel.shared.keepAliveChanged()
+                            #endif
                         }
                     ))
                     .normalizedSeparator()
@@ -2283,7 +2304,7 @@ struct SettingsView: View {
 
             if !model.hasTrollStorePrivileges,
                keepalivemethodraw == keepalivemgr.keepalivemethod.trollstore.rawValue {
-                keepalivemethodraw = keepalivemgr.keepalivemethod.location.rawValue
+                keepalivemethodraw = keepalivemgr.keepalivemethod.audio.rawValue
                 keepalivemgr.shared.setmethod(raw: keepalivemethodraw)
             }
 
