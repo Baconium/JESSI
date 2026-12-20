@@ -20,6 +20,8 @@ type mapping struct {
 }
 type settings struct {
 	Host, Ticket string
+	Address      string
+	Direct       bool
 	EaglerHost   string
 	Base         int
 	Ports        []mapping
@@ -130,6 +132,8 @@ var mu sync.Mutex
 var active *client.Service
 var cancel context.CancelFunc
 var names []string
+var currentRoute *directRoute
+var cleanupDone <-chan struct{}
 
 //export JessiStart
 func JessiStart(raw *C.char) C.int {
@@ -145,6 +149,18 @@ func JessiStart(raw *C.char) C.int {
 	}
 	ctx, stop := context.WithCancel(context.Background())
 	active, cancel, names = svc, stop, list
+	route := &directRoute{settings: s}
+	currentRoute = route
+	done := make(chan struct{})
+	cleanupDone = done
+	go func() {
+		defer close(done)
+		route.run(ctx, func() bool {
+			mu.Lock()
+			defer mu.Unlock()
+			return active == svc && relayStatus() == 1
+		})
+	}()
 	go func() {
 		defer stop()
 		_ = svc.Run(ctx)
@@ -161,6 +177,16 @@ func JessiStart(raw *C.char) C.int {
 func JessiStatus() C.int {
 	mu.Lock()
 	defer mu.Unlock()
+	if status := relayStatus(); status != 1 {
+		return status
+	}
+	if state := currentRoute.mode.Load(); state != 0 {
+		return C.int(state)
+	}
+	return 1
+}
+
+func relayStatus() C.int {
 	if active == nil {
 		return -1
 	}
@@ -188,4 +214,20 @@ func JessiStop() {
 		active = nil
 	}
 }
+
+// Only the dedicated process waits for withdrawal. Never block the app UI.
+//
+//export JessiWaitForCleanup
+func JessiWaitForCleanup() {
+	mu.Lock()
+	done := cleanupDone
+	mu.Unlock()
+	if done != nil {
+		select {
+		case <-done:
+		case <-time.After(7 * time.Second):
+		}
+	}
+}
+
 func main() {}

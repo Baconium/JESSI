@@ -1480,6 +1480,9 @@ struct SettingsView: View {
                     .normalizedSeparator()
                 }
             } else if tunnelingmodel.selectedserviceid == "pro" {
+                #if JESSI_TUNNEL
+                ProRoutingChoice().normalizedSeparator()
+                #endif
                 Button { showProSettings = true } label: {
                     HStack {
                         Text("Account and port mappings")

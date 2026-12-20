@@ -213,7 +213,7 @@ private final class ProSettingsModel: ObservableObject {
                         return
                     }
                     let detail = data.flatMap { try? JSONDecoder().decode(ProServerError.self, from: $0).error }
-                    let fallback = (300...399).contains(http.statusCode) ? "Redirects are not allowed. Configure the final HTTPS server URL." : "Server returned HTTP \(http.statusCode)."
+                    let fallback = (300...399).contains(http.statusCode) ? "Redirects are not allowed." : "Server returned HTTP \(http.statusCode)."
                     completion(.failure(self.error(detail ?? fallback)))
                 }
             }
@@ -386,6 +386,9 @@ struct ProSettingsView: View {
                     if let account = model.account, let domain = account.game_domain {
                         DeviceNameSection(model: model, account: account, domain: domain)
                     }
+                    Section(header: Text("Connection")) {
+                        ProRoutingChoice()
+                    }
                     ProTunnelControls()
                     #endif
                     Section(header: Text("Account")) {
@@ -450,6 +453,7 @@ struct ProSettingsView: View {
 
 #if JESSI_TUNNEL
 private struct DeviceNameSection: View {
+    @ObservedObject private var tunnel = ProTunnel.shared
     @ObservedObject var model: ProSettingsModel
     let account: ProAccount
     let domain: String
@@ -476,7 +480,8 @@ private struct DeviceNameSection: View {
                 Text(error).font(.subheadline).foregroundColor(.red)
             }
             if !model.normalizedName.isEmpty {
-                Text(verbatim: model.normalizedName + "." + domain).font(.subheadline)
+                let host = model.normalizedName + "." + domain
+                Text(verbatim: tunnel.address(for: host) ?? host).font(.subheadline)
                 if let browser = account.browser_domain {
                     Text(verbatim: "https://" + model.normalizedName + "." + browser + "/").font(.subheadline)
                 }
@@ -488,6 +493,32 @@ private struct DeviceNameSection: View {
 private struct TunnelPort: Codable {
     var local = ""
     var kind = "tcp"
+}
+
+private let startupBanner = try? NSRegularExpression(
+    pattern: #"(?im)^(?:[0-9: .-]+)?(?:\[[^\]\r\n]+\]:?\h*){0,2}Starting minecraft server version\h+([^\r\n]+)\r?\n"#
+)
+
+private func minecraftStartupVersion(_ console: String) -> String? {
+    let text = console as NSString
+    let range = NSRange(location: 0, length: min(text.length, 65536))
+    guard let match = startupBanner?.firstMatch(in: console, range: range) else { return nil }
+    return text.substring(with: match.range(at: 1)).trimmingCharacters(in: .whitespaces)
+}
+
+func gameAddress(host: String, port: Int, version: String, portless: Bool, managedSRV: Bool) -> String {
+    let explicit = "\(host):\(port)"
+    guard portless else { return explicit }
+    let id = version.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    if id.range(of: #"^(?:[ab]\d|alpha|beta|c0\.|inf-|rd-)"#, options: .regularExpression) != nil {
+        return explicit
+    }
+    let parts = id.split(separator: ".")
+    if parts.count >= 2, parts[0] == "1", let minor = Int(parts[1].prefix(while: { $0.isNumber })) {
+        if minor < 3 { return explicit }
+        if minor < 6 && !managedSRV { return explicit }
+    }
+    return host
 }
 
 final class ProTunnel: ObservableObject {
@@ -514,15 +545,33 @@ final class ProTunnel: ObservableObject {
     private var pageURL: URL?
     private var primaryPort: Int?
     private var portless = false
+    @Published private var serverVersion = ""
+    @Published fileprivate var relayHost = ""
+    @Published private var routeState: Int32 = 0
+    @Published private(set) var alwaysRelay = UserDefaults.standard.object(forKey: "pro.alwaysRelay") as? Bool ?? true
 
-    var joinAddress: String? {
+    func setAlwaysRelay(_ enabled: Bool) {
+        guard enabled != alwaysRelay else { return }
+        defaults.set(enabled, forKey: "pro.alwaysRelay")
+        alwaysRelay = enabled
+        if selected && running { reconnect() }
+    }
+
+    var joinAddress: String? { address(for: publicHost) }
+
+    fileprivate func address(for host: String) -> String? {
         guard connected, let port = primaryPort else { return nil }
-        return portless ? publicHost : "\(publicHost):\(port)"
+        return gameAddress(host: host, port: port, version: serverVersion,
+                           portless: portless, managedSRV: relayHost == "relay.mc.jessipro.men")
     }
 
     fileprivate func updateName(_ account: ProAccount) {
         guard let name = account.server_name, let domain = account.game_domain,
               primaryPort != nil else { return }
+        if (!alwaysRelay || relayHost == "relay.mc.jessipro.men") && publicHost != name + "." + domain {
+            reconnect()
+            return
+        }
         publicHost = name + "." + domain
         if pageURL != nil, let web = account.browser_domain {
             pageURL = URL(string: "https://\(name).\(web)/")
@@ -575,7 +624,13 @@ final class ProTunnel: ObservableObject {
 
     var handlesEaglercraft: Bool { selected && running && eaglercraft }
 
-    func serverChanged(_ active: Bool, port: String, eaglercraft: Bool) {
+    func readStartupVersion(from console: String) {
+        guard running, serverVersion.isEmpty, let version = minecraftStartupVersion(console) else { return }
+        serverVersion = version
+    }
+
+    func serverChanged(_ active: Bool, port: String, eaglercraft: Bool, version: String) {
+        serverVersion = version.trimmingCharacters(in: .whitespacesAndNewlines)
         self.eaglercraft = active && eaglercraft
         running = active
         serverPort = port.isEmpty ? "25565" : port
@@ -621,6 +676,8 @@ final class ProTunnel: ObservableObject {
         relay.stop()
         forwarded = []
         publicHost = ""
+        relayHost = ""
+        routeState = 0
         connected = false
         primaryPort = nil
         pageURL = nil
@@ -638,7 +695,7 @@ final class ProTunnel: ObservableObject {
                 guard let self = self, self.generation == current else { return }
                 self.pageProbe = nil
                 guard (response as? HTTPURLResponse)?.statusCode == 200,
-                      let data = data, !data.isEmpty, self.relay.status == 1 else { return }
+                      let data = data, !data.isEmpty, self.relay.status > 0 else { return }
                 self.browserURL = self.pageURL
                 self.status = "Connected"
             }
@@ -695,7 +752,8 @@ final class ProTunnel: ObservableObject {
             guard current == self.generation else { return }
             do {
                 let info = try JSONDecoder().decode(Allocation.self, from: result.get())
-                var config: [String: Any] = ["host": info.host, "ticket": info.ticket, "base": info.base, "ports": ports]
+                var config: [String: Any] = ["host": info.host, "ticket": info.ticket, "base": info.base, "ports": ports,
+                                             "address": info.address, "direct": !self.alwaysRelay]
                 var webURL: URL?
                 if self.eaglercraft, let origin = info.eagler_host, let host = info.browser_address ?? info.eagler_host,
                    host.range(of: #"^[a-z0-9-]+(\.[a-z0-9-]+)+$"#, options: .regularExpression) != nil,
@@ -706,6 +764,7 @@ final class ProTunnel: ObservableObject {
                 let json = try JSONSerialization.data(withJSONObject: config)
                 try self.relay.start(json, inChild: self.useBackgroundRelay)
                 self.disconnectedSince = Date()
+                self.relayHost = info.host
                 self.publicHost = info.address
                 self.forwarded = rows.enumerated().compactMap { slot, row in
                     guard slot > 0, !row.local.isEmpty else { return nil }
@@ -719,8 +778,9 @@ final class ProTunnel: ObservableObject {
                     DispatchQueue.main.async {
                         guard current == self.generation else { return }
                         let state = self.relay.status
-                        if self.connected != (state == 1) { self.connected = state == 1 }
-                        if state == 1 {
+                        if self.routeState != state { self.routeState = state }
+                        if self.connected != (state > 0) { self.connected = state > 0 }
+                        if state > 0 {
                             self.disconnectedSince = nil
                             self.retryDelay = 2
                         } else {
@@ -733,7 +793,7 @@ final class ProTunnel: ObservableObject {
                             }
                         }
                         switch state {
-                        case 1:
+                        case 1, 2, 3:
                             if self.pageURL != nil {
                                 self.checkPage(generation: current)
                             } else {
@@ -753,6 +813,30 @@ final class ProTunnel: ObservableObject {
                 self.status = error.localizedDescription
                 self.allocationFailed = true
             }
+        }
+    }
+}
+
+struct ProRoutingChoice: View {
+    @ObservedObject private var tunnel = ProTunnel.shared
+    @State private var confirming = false
+
+    var body: some View {
+        Toggle(isOn: Binding(get: { tunnel.alwaysRelay }, set: { enabled in
+            if enabled { tunnel.setAlwaysRelay(true) } else { confirming = true }
+        })) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Always use relay")
+            }
+        }
+    }
+}
+
+struct ProGameLinks: View {
+    @ObservedObject private var tunnel = ProTunnel.shared
+    var body: some View {
+        if let address = tunnel.joinAddress {
+            TunnelLinks(address: address)
         }
     }
 }
@@ -778,11 +862,9 @@ private struct ProTunnelControls: View {
                 if let url = tunnel.browserURL {
                     TunnelLinks(webURL: url)
                 }
-                if let address = tunnel.joinAddress {
-                    TunnelLinks(address: address)
-                }
+                ProGameLinks()
                 ForEach(tunnel.forwarded) { port in
-                    let endpoint = "\(tunnel.publicHost):\(port.id)"
+                    let endpoint = "\(tunnel.relayHost):\(port.id)"
                     Button {
                         UIPasteboard.general.string = endpoint
                     } label: {

@@ -136,7 +136,12 @@ final class LaunchModel: NSObject, ObservableObject {
         let gamePort = eagler ? Eaglercraft.serverPort(at: path) : nil
         #if JESSI_TUNNEL
         let port = gamePort.map(String.init) ?? propertiesManager?.getProperty(key: "server-port") ?? ""
-        ProTunnel.shared.serverChanged(running, port: port, eaglercraft: eagler)
+        var version = ""
+        if running, let data = try? Data(contentsOf: URL(fileURLWithPath: path).appendingPathComponent("jessiserverconfig.json")),
+           let config = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+            version = config["minecraftVersion"] as? String ?? ""
+        }
+        ProTunnel.shared.serverChanged(running, port: port, eaglercraft: eagler, version: version)
         if ProTunnel.shared.handlesEaglercraft { return }
         #endif
         guard let gamePort = gamePort else { return EaglercraftTunnel.shared.stop() }
@@ -445,6 +450,9 @@ extension LaunchModel: JessiServerServiceDelegate {
     func serverServiceDidUpdateConsole(_ consoleText: String) {
         DispatchQueue.main.async {
             self.consoleText = Self.withoutJITLogs(consoleText)
+            #if JESSI_TUNNEL
+            ProTunnel.shared.readStartupVersion(from: self.consoleText)
+            #endif
             let serversRoot = self.service.serversRoot()
             let serverPath = (serversRoot as NSString).appendingPathComponent(self.selectedServer)
             let consoleLogPath = (serverPath as NSString).appendingPathComponent("console.log")
@@ -989,8 +997,8 @@ private struct JavaAddressCard: View {
         if tunnel.selected && tunnel.running {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Minecraft Java").font(.headline)
-                if let address = tunnel.joinAddress {
-                    TunnelLinks(address: address)
+                if tunnel.connected {
+                    ProGameLinks()
                 } else {
                     Text(tunnel.status).foregroundColor(.secondary)
                 }

@@ -1151,8 +1151,11 @@ final class UpnpModel: ObservableObject {
                             return
                         }
 
-                        if let data, !data.isEmpty {
-                            self.finish(success: true, message: "UPnP gateway detected")
+                        if let data, let reply = String(data: data, encoding: .utf8),
+                           self.parseLocation(from: reply) != nil {
+                            self.finish(success: true, message: "Gateway detected. Internet access has not been verified.")
+                        } else {
+                            self.finish(success: false, message: "No valid gateway response")
                         }
                         connection.cancel()
                     }
@@ -1344,7 +1347,7 @@ final class UpnpModel: ObservableObject {
     }
 
     private func parseLocation(from response: String) -> URL? {
-        let lines = response.split(separator: "\n")
+        let lines = response.split(whereSeparator: \.isNewline)
         for line in lines {
             let parts = line.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: true)
             guard parts.count == 2 else { continue }
@@ -1435,9 +1438,6 @@ final class UpnpModel: ObservableObject {
 
             if status == 500, let body = String(data: data, encoding: .utf8) {
                 if action == .delete, body.contains("<errorCode>714</errorCode>") {
-                    return true
-                }
-                if action == .add, body.contains("<errorCode>718</errorCode>") {
                     return true
                 }
             }
