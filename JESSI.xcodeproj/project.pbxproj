@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		B1C0F700A1B2C3D4E5F60901 /* JessiLibDataChannelAnchor.m in Sources */ = {isa = PBXBuildFile; fileRef = B1C0F700A1B2C3D4E5F60902 /* JessiLibDataChannelAnchor.m */; };
+		B1C0F700A1B2C3D4E5F60903 /* LibDataChannelJava.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = B1C0F700A1B2C3D4E5F60904 /* LibDataChannelJava.xcframework */; };
 		B1C0F700A1B2C3D4E5F60032 /* CreateServerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1C0F700A1B2C3D4E5F60005 /* CreateServerView.swift */; };
 		B1C0F700A1B2C3D4E5F60033 /* DoneToolbarTextField.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1C0F700A1B2C3D4E5F60006 /* DoneToolbarTextField.swift */; };
 		B1C0F700A1B2C3D4E5F60034 /* FileBrowserView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1C0F700A1B2C3D4E5F60007 /* FileBrowserView.swift */; };
@@ -147,6 +149,8 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		B1C0F700A1B2C3D4E5F60902 /* JessiLibDataChannelAnchor.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = JessiLibDataChannelAnchor.m; sourceTree = "<group>"; };
+		B1C0F700A1B2C3D4E5F60904 /* LibDataChannelJava.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; path = LibDataChannelJava.xcframework; sourceTree = "<group>"; };
 		A6C5248F2F2873DF0030EE41 /* JESSI.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = JESSI.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B1C0F700A1B2C3D4E5F60001 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		B1C0F700A1B2C3D4E5F60004 /* Bridging.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Bridging.h; sourceTree = "<group>"; };
@@ -224,6 +228,7 @@
 			files = (
 				B1C0F700A1B2C3D4E5F60110 /* ZIPFoundation in Frameworks */,
 				B1C0F700A1B2C3D4E5F60111 /* SWCompression in Frameworks */,
+				B1C0F700A1B2C3D4E5F60903 /* LibDataChannelJava.xcframework in Frameworks */,
 				B1C0F700A1B2C3D4E5F60514 /* JessiJIT.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -261,6 +266,7 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		B1C0F700A1B2C3D4E5F60905 /* Native */ = {isa = PBXGroup; children = (B1C0F700A1B2C3D4E5F60904 /* LibDataChannelJava.xcframework */, ); path = Native; sourceTree = "<group>"; };
 		A6C524862F2873DF0030EE41 = {
 			isa = PBXGroup;
 			children = (
@@ -290,6 +296,7 @@
 				B1C0F700A1B2C3D4E5F60503 /* JessiJIT */,
 				B1C0F700A1B2C3D4E5F60460 /* Worker */,
 				B1C0F700A1B2C3D4E5F60064 /* Resources */,
+				B1C0F700A1B2C3D4E5F60905 /* Native */, 
 				B1C0F700A1B2C3D4E5F60062 /* SwiftUI */,
 			);
 			path = JESSI;
@@ -879,7 +886,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = JESSI;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.entertainment";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = NO;
-				IPHONEOS_DEPLOYMENT_TARGET = 14.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
