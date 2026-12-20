@@ -93,8 +93,7 @@ jobs:
           APP_BINARY="$APP_DIR/$APP_NAME"
           test -f "$APP_BINARY"
           echo "Checking exported libdatachannel JNI bootstrap symbols:"
-          xcrun nm -gU "$APP_BINARY" | grep -E '(_JNI_OnLoad|_Java_tel_schich_libdatachannel_LibDataChannel_initializeNative)
-      - name: Upload Xcode build log
+          xcrun nm -gU "$APP_BINARY" | grep -E '(_JNI_OnLoad|_Java_tel_schich_libdatachannel_LibDataChannel_initializeNative)      - name: Upload Xcode build log
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -112,3 +111,13 @@ jobs:
           path: build/xcodebuild.log
           if-no-files-found: warn
           retention-days: 7
+
+      - name: Upload Xcode build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jessi-xcode-build-log
+          path: build/xcodebuild.log
+          if-no-files-found: warn
+          retention-days: 7
+
