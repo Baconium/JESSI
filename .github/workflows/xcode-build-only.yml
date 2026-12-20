@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 env:
   SCHEME: JESSI
@@ -40,6 +41,27 @@ jobs:
       - name: Build embedded FRP client
         run: ./Tunnel/build.sh
 
+      - name: Download iOS libdatachannel JNI XCFramework
+        uses: actions/download-artifact@v4
+        with:
+          name: libdatachannel-ios
+          repository: NostrGameEngine/libdatachannel-java
+          run-id: 48835987726
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: ${{ runner.temp }}/libdatachannel-ios
+
+      - name: Install libdatachannel XCFramework
+        shell: bash
+        run: |
+          set -euo pipefail
+          SOURCE="$RUNNER_TEMP/libdatachannel-ios/LibDataChannelJava.xcframework"
+          test -d "$SOURCE"
+          mkdir -p Native
+          rm -rf Native/LibDataChannelJava.xcframework
+          cp -R "$SOURCE" Native/LibDataChannelJava.xcframework
+          test -f Native/LibDataChannelJava.xcframework/ios-arm64/LibDataChannelJava.framework/LibDataChannelJava
+          echo "Installed iOS device and simulator XCFramework slices"
+
       - name: Build JESSI for iOS (no signing, no IPA)
         shell: bash
         run: |
@@ -57,7 +79,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_STYLE=Manual \
-            IPHONEOS_DEPLOYMENT_TARGET=14.0 \
+            IPHONEOS_DEPLOYMENT_TARGET=15.0 \
             __DIAGNOSE_INVALID_DEPLOYMENT_TARGET_AS_ERROR=NO \
             2>&1 | tee build/xcodebuild.log
 
