@@ -319,6 +319,7 @@
 				B1C0F700A1B2C3D4E5F60010 /* JessiAppDelegate.h */,
 				B1C0F700A1B2C3D4E5F60011 /* JessiAppDelegate.m */,
 				B1C0F700A1B2C3D4E5F60012 /* JessiJavaRunner.m */,
+				B1C0F700A1B2C3D4E5F60902 /* JessiLibDataChannelAnchor.m */,
 				B1C0F700A1B2C3D4E5F60013 /* JessiPaths.h */,
 				B1C0F700A1B2C3D4E5F60014 /* JessiPaths.m */,
 				B1C0F700A1B2C3D4E5F60384 /* JessiPrebootRedirect.h */,
