@@ -99,19 +99,21 @@ jobs:
           echo "JNI-related symbols in final JESSI executable:"
           xcrun nm -g "$APP_BINARY" | grep -Ei 'JNI_OnLoad|Java_tel_schich_libdatachannel|jessi_libdatachannel|rtc' || true
 
-      - name: Package unsigned JESSI app for local signing
+      - name: Verify unsigned JESSI app package
         shell: bash
         run: |
           set -euo pipefail
           APP_DIR="build/DerivedData/Build/Products/${CONFIGURATION}-iphoneos/${APP_NAME}.app"
           test -d "$APP_DIR"
-          ditto -c -k --sequesterRsrc --keepParent "$APP_DIR" build/JESSI-unsigned-app.zip
+          test -f "$APP_DIR/$APP_NAME"
+          echo "Unsigned .app is ready for local signing"
+          du -sh "$APP_DIR"
 
       - name: Upload unsigned JESSI app
         uses: actions/upload-artifact@v4
         with:
           name: jessi-unsigned-app
-          path: build/JESSI-unsigned-app.zip
+          path: build/DerivedData/Build/Products/Release-iphoneos/JESSI.app/
           if-no-files-found: error
           retention-days: 7
 
