@@ -1309,6 +1309,17 @@ static BOOL jessi_args_contain_prefix(NSArray<NSString *> *args, NSString *prefi
     return NO;
 }
 
+static NSArray<NSString *> *jessi_server_gc_args(NSString *version, NSArray<NSString *> *extra) {
+    for (NSString *option in @[@"-XX:+UseSerialGC", @"-XX:+UseG1GC", @"-XX:+UseParallelGC",
+                               @"-XX:+UseParallelOldGC", @"-XX:+UseConcMarkSweepGC", @"-XX:+UseZGC",
+                               @"-XX:+UseShenandoahGC", @"-XX:+UseEpsilonGC"]) {
+        if ([extra containsObject:option]) return @[];
+    }
+    if (!jessi_is_modern_java_version(version)) return @[@"-XX:+UseSerialGC"];
+    if (jessi_args_contain_prefix(extra, @"-XX:MaxGCPauseMillis=")) return @[@"-XX:+UseG1GC"];
+    return @[@"-XX:+UseG1GC", @"-XX:MaxGCPauseMillis=50"];
+}
+
 static NSString *bundleJavaHomeForVersion(NSString *javaVersion) {
     if (jessi_is_running_on_macos()) {
         NSString *requested = javaVersion.length ? javaVersion : @"21";
@@ -1666,14 +1677,13 @@ int jessi_server_main(int argc, char *argv[]) {
                 [args addObject:javaPath];
                 [args addObject:xmx];
                 [args addObject:xms];
-                [args addObject:@"-XX:+UseSerialGC"];
+                [args addObjectsFromArray:jessi_server_gc_args(javaVersion, extra)];
                 if (flagNettyNoNative) [args addObject:@"-Dio.netty.transport.noNative=true"];
                 if (flagJnaNoSys) {
                     [args addObject:@"-Djna.nosys=true"];
                     [args addObject:@"-Djna.nounpack=true"];
                 }
                 if (isPaperServer && !userSetPaperIgnoreJavaVersion) [args addObject:@"-DPaper.IgnoreJavaVersion=true"];
-                [args addObject:@"-XX:MaxGCPauseMillis=50"];
                 [args addObject:userDirArg];
                 [args addObject:userHomeArg];
                 [args addObject:javaHomeArg];
@@ -1823,11 +1833,7 @@ int jessi_server_main(int argc, char *argv[]) {
             if (isJava17Plus && !jessi_has_extended_va_entitlement()) {
                 jargv[idx++] = "-XX:-UseCompressedClassPointers";
             }
-            
-            jargv[idx++] = "-XX:+UseSerialGC";
 
-            
-            
             NSString *launchArgsPath = [workingDir stringByAppendingPathComponent:@"jessi-launch-args.txt"]; 
             NSMutableArray<NSString *> *extra = [[NSFileManager defaultManager] fileExistsAtPath:launchArgsPath] ? [readArgsFile(launchArgsPath) mutableCopy] : [NSMutableArray array];
             NSString *savedArgs = [JessiSettings shared].launchArguments ?: @"";
@@ -1865,7 +1871,9 @@ int jessi_server_main(int argc, char *argv[]) {
             if (isPaperServer && !userSetPaperIgnoreJavaVersion) {
                 jargv[idx++] = "-DPaper.IgnoreJavaVersion=true";
             }
-            jargv[idx++] = "-XX:MaxGCPauseMillis=50";
+            for (NSString *option in jessi_server_gc_args(javaVersion, extra)) {
+                jargv[idx++] = option.UTF8String;
+            }
             jargv[idx++] = userDirArg.UTF8String;
             jargv[idx++] = userHomeArg.UTF8String;
             jargv[idx++] = javaHomeArg.UTF8String;

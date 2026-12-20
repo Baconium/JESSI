@@ -11,6 +11,7 @@ import (
 	"github.com/fatedier/frp/pkg/config/source"
 	v1 "github.com/fatedier/frp/pkg/config/v1"
 	"sync"
+	"time"
 )
 
 type mapping struct {
@@ -24,6 +25,43 @@ type settings struct {
 	Ports        []mapping
 }
 
+// Negotiate the transport before FRP login so only one session uses the ticket.
+// Independent QUIC streams keep packet loss on one player from stalling all players.
+type preferredConnector struct {
+	client.Connector
+	ctx context.Context
+	cfg *v1.ClientCommonConfig
+}
+
+func relayConnector(ctx context.Context, cfg *v1.ClientCommonConfig) client.Connector {
+	tcp := client.NewConnector(ctx, cfg)
+	if cfg.Transport.ProxyURL != "" {
+		return tcp
+	}
+	return &preferredConnector{Connector: tcp, ctx: ctx, cfg: cfg}
+}
+
+func (c *preferredConnector) Open() error {
+	// Bound the delay on networks that silently drop UDP. FRP uses this
+	// context for QUIC dialing only. The connection is owned by Close.
+	dial, cancel := context.WithTimeout(c.ctx, time.Second)
+	defer cancel()
+	cfg := *c.cfg
+	cfg.Transport.Protocol = "quic"
+	// Slot zero on the first allocation is TCP-only, leaving UDP 30000 free.
+	cfg.ServerPort = 30000
+	q := client.NewConnector(dial, &cfg)
+	if err := q.Open(); err == nil {
+		c.Connector = q
+		return nil
+	}
+	q.Close()
+	if err := c.ctx.Err(); err != nil {
+		return err
+	}
+	return c.Connector.Open()
+}
+
 func configure(s settings, ca string) (*client.Service, []string, error) {
 	invalid := fmt.Errorf("invalid tunnel settings")
 	if len(s.Ticket) != 64 || s.Host == "" || s.Base < 30000 || s.Base > 59994 || len(s.Ports) == 0 || len(s.Ports) > 6 {
@@ -33,6 +71,8 @@ func configure(s settings, ca string) (*client.Service, []string, error) {
 	cfg.Transport.TLS.UseSystemCa = true
 	cfg.Transport.TLS.TrustedCaFile = ca
 	cfg.Transport.TLS.ServerName = s.Host
+	// Keep authenticated work streams ready for status, login and concurrent joins.
+	cfg.Transport.PoolCount = 3
 	cfg.Transport.HeartbeatInterval = 20
 	cfg.Transport.HeartbeatTimeout = 60
 	var proxies []v1.ProxyConfigurer
@@ -82,7 +122,7 @@ func configure(s settings, ca string) (*client.Service, []string, error) {
 	if err := configs.ReplaceAll(proxies, nil); err != nil {
 		return nil, nil, err
 	}
-	svc, err := client.NewService(client.ServiceOptions{Common: cfg, ConfigSourceAggregator: source.NewAggregator(configs)})
+	svc, err := client.NewService(client.ServiceOptions{Common: cfg, ConnectorCreator: relayConnector, ConfigSourceAggregator: source.NewAggregator(configs)})
 	return svc, names, err
 }
 
