@@ -900,7 +900,9 @@
 					"-Wl,-export_dynamic",
 					"-Wl,-u,_jessi_libdatachannel_jni_link_anchor",
 					"-Wl,-force_load,$(SRCROOT)/JESSI/Native/LibDataChannelJava.xcframework/ios-arm64/LibDataChannelJava.framework/LibDataChannelJava",
-					"-Wl,-exported_symbol,_main",
+					"-Wl,-exported_symbol,_JNI_OnLoad",
+					"-Wl,-exported_symbol,_Java_tel_schich_libdatachannel_LibDataChannel_initializeNative",
+"-Wl,-exported_symbol,_main",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.baconmania.jessi;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -949,7 +951,9 @@
 					"-Wl,-export_dynamic",
 					"-Wl,-u,_jessi_libdatachannel_jni_link_anchor",
 					"-Wl,-force_load,$(SRCROOT)/JESSI/Native/LibDataChannelJava.xcframework/ios-arm64/LibDataChannelJava.framework/LibDataChannelJava",
-					"-Wl,-exported_symbol,_main",
+					"-Wl,-exported_symbol,_JNI_OnLoad",
+					"-Wl,-exported_symbol,_Java_tel_schich_libdatachannel_LibDataChannel_initializeNative",
+"-Wl,-exported_symbol,_main",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.baconmania.jessi;
 				PRODUCT_NAME = "$(TARGET_NAME)";
