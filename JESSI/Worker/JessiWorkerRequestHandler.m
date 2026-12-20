@@ -163,15 +163,53 @@ static void worker_finish(int code) {
 
 #pragma mark - Background
 
+struct worker_proc_fdinfo {
+    int32_t proc_fd;
+    uint32_t proc_fdtype;
+};
+int proc_pidinfo(int pid, int flavor, uint64_t arg, void *buffer, int buffersize);
+
+// Share the descriptor snapshot logic with the listener watcher. If the list
+// grew during enumeration, fall back to scanning rather than miss open files.
+static struct worker_proc_fdinfo *worker_open_descriptors(int *count) {
+    *count = 0;
+    int size = proc_pidinfo(getpid(), 1, 0, NULL, 0);
+    if (size <= 0) return NULL;
+    struct worker_proc_fdinfo *fds = malloc((size_t)size);
+    if (!fds) return NULL;
+    int bytes = proc_pidinfo(getpid(), 1, 0, fds, size);
+    if (bytes <= 0 || bytes >= size) {
+        free(fds);
+        return NULL;
+    }
+    *count = bytes / (int)sizeof(*fds);
+    return fds;
+}
+
+static void worker_mark_file_suspendable(int fd) {
+    struct stat st;
+    if (fstat(fd, &st) != 0 || !S_ISREG(st.st_mode)) return;
+    const char *name = "com.apple.runningboard.can-suspend-locked";
+    unsigned char current = 0, value = 1;
+    if (fgetxattr(fd, name, &current, sizeof(current), 0, 0) == 1 && current == value) return;
+    if (fsetxattr(fd, name, &value, sizeof(value), 0, 0) == 0) return;
+
+    // Preserve the original path-based write if the descriptor cannot set it.
+    char path[PATH_MAX];
+    if (fcntl(fd, F_GETPATH, path) == 0) setxattr(path, name, &value, sizeof(value), 0, 0);
+}
+
 static void worker_mark_open_files_suspendable(void) {
-    int maxFD = getdtablesize();
-    for (int fd = 0; fd < maxFD; fd++) {
-        struct stat st;
-        if (fstat(fd, &st) != 0 || !S_ISREG(st.st_mode)) continue;
-        char path[PATH_MAX];
-        if (fcntl(fd, F_GETPATH, path) != 0) continue;
-        unsigned char value = 1;
-        setxattr(path, "com.apple.runningboard.can-suspend-locked", &value, sizeof(value), 0, 0);
+    int count;
+    struct worker_proc_fdinfo *fds = worker_open_descriptors(&count);
+    if (fds) {
+        for (int i = 0; i < count; i++) {
+            if (fds[i].proc_fdtype == 1) worker_mark_file_suspendable(fds[i].proc_fd); // vnode
+        }
+        free(fds);
+    } else {
+        int maxFD = getdtablesize();
+        for (int fd = 0; fd < maxFD; fd++) worker_mark_file_suspendable(fd);
     }
 }
 
@@ -236,12 +274,6 @@ static BOOL worker_wait_for_jit(void) {
 
 #pragma mark - Jobs
 
-struct worker_proc_fdinfo {
-    int32_t proc_fd;
-    uint32_t proc_fdtype;
-};
-int proc_pidinfo(int pid, int flavor, uint64_t arg, void *buffer, int buffersize);
-
 #define WORKER_MAX_LISTENERS 32
 static int g_listenFDs[WORKER_MAX_LISTENERS];
 static int g_listenPorts[WORKER_MAX_LISTENERS];
@@ -267,9 +299,8 @@ static BOOL worker_listening_port(int fd, int *port) {
 static void worker_scan_listening_sockets(void) {
     int foundFDs[WORKER_MAX_LISTENERS], foundPorts[WORKER_MAX_LISTENERS];
     int found = 0;
-    int size = proc_pidinfo(getpid(), 1, 0, NULL, 0);
-    struct worker_proc_fdinfo *fds = size > 0 ? malloc((size_t)size) : NULL;
-    int count = fds ? proc_pidinfo(getpid(), 1, 0, fds, size) / (int)sizeof(struct worker_proc_fdinfo) : 0;
+    int count;
+    struct worker_proc_fdinfo *fds = worker_open_descriptors(&count);
     if (count > 0) {
         for (int i = 0; i < count && found < WORKER_MAX_LISTENERS; i++) {
             if (fds[i].proc_fdtype != 2) continue;

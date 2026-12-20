@@ -19,8 +19,6 @@ import (
 	"github.com/jackpal/gateway"
 )
 
-// A zero lifetime releases an existing lease, including on cancellation.
-// Never use a permanent UPnP lease. The app can disappear without warning.
 const leaseSeconds = 120
 
 type portLease func(context.Context, uint32) bool
@@ -78,8 +76,6 @@ func (g router) exchange(ctx context.Context, packet []byte) []byte {
 	return buf[:n]
 }
 
-// PCP MAP (RFC 6887), with PREFER_FAILURE since the public port must match
-// the port the broker can verify. Use a fresh mapping nonce per session.
 func (g router) pcp(ctx context.Context, seconds uint32) bool {
 	var p [60]byte
 	p[0], p[1], p[36] = 2, 1, 6
@@ -100,7 +96,6 @@ func (g router) pcp(ctx context.Context, seconds uint32) bool {
 	return seconds == 0 || (binary.BigEndian.Uint32(r[4:]) >= 60 && binary.BigEndian.Uint16(r[42:]) == g.port)
 }
 
-// NAT-PMP (RFC 6886), TCP opcode 2.
 func (g router) pmp(ctx context.Context, seconds uint32) bool {
 	var p [12]byte
 	p[1] = 2
@@ -237,7 +232,6 @@ func (g router) soap(client *http.Client, endpoint, service string) portLease {
 			return data, err == nil && res.StatusCode == 200
 		}
 		if seconds == 0 {
-			// Do not delete a lease that another host acquired after us.
 			data, ok := call("GetSpecificPortMappingEntry", "")
 			if !ok {
 				return false

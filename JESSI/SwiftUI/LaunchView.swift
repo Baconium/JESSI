@@ -89,6 +89,8 @@ final class LaunchModel: NSObject, ObservableObject {
     @Published var isEnablingJIT: Bool = false
     private var jitPhaseObserver: AnyCancellable?
     @Published var consoleText: String = ""
+    private let consoleQueue = DispatchQueue(label: "com.baconmania.jessi.console", qos: .utility)
+    private let console = ServerConsole()
     @Published var commandText: String = ""
     @Published var activeAlert: LaunchAlert? = nil
     @Published var propertiesManager: ServerPropertiesManager?
@@ -347,7 +349,10 @@ final class LaunchModel: NSObject, ObservableObject {
     }
 
     func copyConsole() {
-        UIPasteboard.general.string = consoleText
+        consoleQueue.async { [console] in
+            let full = console.copyText()
+            DispatchQueue.main.async { UIPasteboard.general.string = full }
+        }
         let generator = UIImpactFeedbackGenerator(style: .medium)
         generator.impactOccurred()
     }
@@ -436,9 +441,56 @@ final class LaunchModel: NSObject, ObservableObject {
     }
 }
 
-extension LaunchModel {
+private final class ServerConsole {
+    private var log: FileHandle?
+    private var recent = Data()
+
+    func append(_ text: String, reset: Bool, directory: String?) -> String {
+        if reset {
+            recent.removeAll()
+            try? log?.close()
+            log = nil
+            if let directory {
+                let url = URL(fileURLWithPath: directory).appendingPathComponent("console.log")
+                do {
+                    try Data().write(to: url, options: .atomic)
+                    log = try FileHandle(forUpdating: url)
+                } catch {
+                    NSLog("[JESSI] Could not create console log: %@", error.localizedDescription)
+                }
+            }
+        }
+        let data = Data(text.utf8)
+        do {
+            try log?.write(contentsOf: data)
+        } catch {
+            log = nil
+            NSLog("[JESSI] Could not append output: %@", error.localizedDescription)
+        }
+        recent.append(data)
+        if recent.count > 64 * 1024 {
+            let tail = recent.suffix(48 * 1024)
+            if let newline = tail.prefix(16 * 1024).firstIndex(of: 10) {
+                recent = Data(tail[(newline + 1)...])
+            } else {
+                recent = Data(tail.drop(while: { $0 & 0xc0 == 0x80 }))
+            }
+        }
+        return Self.withoutJITLogs(String(decoding: recent, as: UTF8.self))
+    }
+
+    func copyText() -> String {
+        if let log {
+            defer { _ = try? log.seekToEnd() }
+            if (try? log.seek(toOffset: 0)) != nil, let full = try? log.readToEnd() {
+                return Self.withoutJITLogs(String(decoding: full, as: UTF8.self))
+            }
+        }
+        return Self.withoutJITLogs(String(decoding: recent, as: UTF8.self))
+    }
+
     static func withoutJITLogs(_ text: String) -> String {
-        guard text.contains("[JIT") else { return text }
+        guard text.range(of: "[JIT", options: .literal) != nil else { return text }
         return text
             .split(separator: "\n", omittingEmptySubsequences: false)
             .filter { !($0.hasPrefix("[JIT]") || $0.hasPrefix("[JIT26]")) }
@@ -447,16 +499,16 @@ extension LaunchModel {
 }
 
 extension LaunchModel: JessiServerServiceDelegate {
-    func serverServiceDidUpdateConsole(_ consoleText: String) {
-        DispatchQueue.main.async {
-            self.consoleText = Self.withoutJITLogs(consoleText)
-            #if JESSI_TUNNEL
-            ProTunnel.shared.readStartupVersion(from: self.consoleText)
-            #endif
-            let serversRoot = self.service.serversRoot()
-            let serverPath = (serversRoot as NSString).appendingPathComponent(self.selectedServer)
-            let consoleLogPath = (serverPath as NSString).appendingPathComponent("console.log")
-            try? consoleText.write(toFile: consoleLogPath, atomically: true, encoding: .utf8)
+    func serverServiceDidAppendConsole(_ text: String, reset: Bool, directory: String?) {
+        consoleQueue.async { [weak self] in
+            guard let self else { return }
+            let visible = self.console.append(text, reset: reset, directory: directory)
+            DispatchQueue.main.async {
+                if self.consoleText != visible { self.consoleText = visible }
+                #if JESSI_TUNNEL
+                ProTunnel.shared.readStartupVersion(from: visible)
+                #endif
+            }
         }
     }
 
@@ -1432,11 +1484,19 @@ private struct ConsoleTextView: UIViewRepresentable {
         let wasAtBottom = visibleBottom >= (uiView.contentSize.height - bottomThreshold)
         let oldOffset = uiView.contentOffset
 
-        uiView.text = text
+        let previous = uiView.text as NSString
+        let updated = text as NSString
+        if previous.length > 0, updated.length >= previous.length,
+           updated.compare(previous as String, options: .literal, range: NSRange(location: 0, length: previous.length)) == .orderedSame {
+            let suffix = updated.substring(from: previous.length)
+            uiView.textStorage.append(NSAttributedString(string: suffix, attributes: uiView.typingAttributes))
+        } else {
+            uiView.text = text
+        }
         uiView.layoutIfNeeded()
 
         if wasAtBottom {
-            let end = NSRange(location: max(0, (uiView.text as NSString).length - 1), length: 1)
+            let end = NSRange(location: updated.length, length: 0)
             uiView.scrollRangeToVisible(end)
         } else {
             let maxOffsetY = max(0, uiView.contentSize.height - uiView.bounds.size.height)

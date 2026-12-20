@@ -38,8 +38,6 @@ func TestLoopback(t *testing.T) {
 		defer tcp.Close()
 		local := tcp.Addr().(*net.TCPAddr).Port
 		go func() {
-			// Legacy pings contain only FE or FE 01. The assigned port must
-			// deliver even a single byte without waiting for a modern handshake.
 			sizes := []int{5}
 			if slot == 0 {
 				sizes = append(sizes, 1, 2)

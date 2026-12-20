@@ -15,11 +15,9 @@ import (
 	"time"
 )
 
-// Keep FRP registered, including the primary game port. DNS only changes the
-// preferred path. Existing installations and self-hosted relays stay private.
 type directRoute struct {
 	settings
-	mode atomic.Int32 // 0 relay, 2 verified, 3 checking
+	mode atomic.Int32
 }
 
 var brokerClient = &http.Client{
@@ -62,8 +60,6 @@ func (d *directRoute) run(ctx context.Context, ready func() bool) {
 			return
 		}
 	}
-	// A single lease follows the server between relay and direct mode.
-	// Removing it on each failed direct probe would break hostless pings.
 	defer func() {
 		cleanup, finish := context.WithTimeout(context.Background(), 5*time.Second)
 		defer finish()
@@ -88,8 +84,6 @@ func (d *directRoute) run(ctx context.Context, ready func() bool) {
 				nextProbe = time.Now().Add(time.Minute)
 			}
 			if ctx.Err() == nil && ready() {
-				// The broker supplies the relay IP. No listener, reachability
-				// probe or router mapping is needed for a relay SRV lease.
 				d.report(ctx, "relay-srv")
 			}
 		}
@@ -102,7 +96,6 @@ func (d *directRoute) run(ctx context.Context, ready func() bool) {
 func (d *directRoute) session(parent context.Context, game string, ready func() bool) {
 	ctx, cancel := context.WithCancel(parent)
 	defer cancel()
-	// Never claim the game's port before Minecraft itself has started.
 	for {
 		c, e := net.DialTimeout("tcp", game, time.Second)
 		if e == nil {
@@ -147,10 +140,8 @@ func (d *directRoute) session(parent context.Context, game string, ready func() 
 			mapping(cleanup, 0)
 		}
 	}()
-	// Try an already routable host first. Only request short TCP leases for
-	// this session's assigned port, never the RCON port or any extra proxies.
+
 	if status := d.report(ctx, "publish"); status != http.StatusNoContent {
-		// A failed API request or invalid allocation must not open a port.
 		if status != http.StatusConflict || ctx.Err() != nil || !ready() {
 			return
 		}
@@ -174,8 +165,6 @@ func (d *directRoute) session(parent context.Context, game string, ready func() 
 	}
 }
 
-// Only a zero-length frame is reserved for the challenge. Modern and legacy
-// Minecraft packets are forwarded unchanged to the configured local server.
 func (d *directRoute) forward(ctx context.Context, c net.Conn, game string, enabled *atomic.Bool) {
 	defer c.Close()
 	stop := context.AfterFunc(ctx, func() { c.Close() })

@@ -348,12 +348,9 @@ static BOOL jessi_looks_like_jessi_java(NSString *cmd) {
 
 @interface JessiServerService ()
 @property (nonatomic, readwrite, getter=isRunning) BOOL running;
-@property (nonatomic, strong) NSMutableString *console;
 @property (nonatomic, strong) dispatch_queue_t runQueue;
 @property (nonatomic, strong) dispatch_queue_t logQueue;
 @property (nonatomic, strong) dispatch_source_t logTimer;
-@property (nonatomic) off_t logOffset;
-@property (nonatomic) off_t stdioOffset;
 @property (nonatomic, copy) NSString *activeServerDir;
 @property (nonatomic, copy) NSString *activeRconPassword;
 @property (nonatomic) int activeRconPort;
@@ -370,7 +367,6 @@ static BOOL jessi_looks_like_jessi_java(NSString *cmd) {
 - (instancetype)init {
     self = [super init];
     if (self) {
-        _console = [NSMutableString string];
         _runQueue = dispatch_queue_create("com.baconmania.jessi.run", DISPATCH_QUEUE_SERIAL);
         _logQueue = dispatch_queue_create("com.baconmania.jessi.log", DISPATCH_QUEUE_SERIAL);
         _activeRconPort = JessiDefaultRconPort;
@@ -528,12 +524,15 @@ static BOOL jessi_looks_like_jessi_java(NSString *cmd) {
     return out;
 }
 
-- (void)emitConsole:(NSString *)text {
-    if (!text) return;
+- (void)emitConsole:(NSString *)text reset:(BOOL)reset {
+    NSString *directory = self.activeServerDir;
     dispatch_async(dispatch_get_main_queue(), ^{
-        [self.console appendString:text];
-        [self.delegate serverServiceDidUpdateConsole:self.console];
+        [self.delegate serverServiceDidAppendConsole:text reset:reset directory:directory];
     });
+}
+
+- (void)emitConsole:(NSString *)text {
+    if (text.length) [self emitConsole:text reset:NO];
 }
 
 - (NSString *)findJarInServerDir:(NSString *)dir {
@@ -637,12 +636,13 @@ static BOOL jessi_looks_like_jessi_java(NSString *cmd) {
         dispatch_source_cancel(self.logTimer);
         self.logTimer = nil;
     }
-    self.logOffset = 0;
-
-    self.stdioOffset = 0;
-
-    NSString *logPath = [[dir stringByAppendingPathComponent:@"logs"] stringByAppendingPathComponent:@"latest.log"]; 
-    NSString *stdioPath = [dir stringByAppendingPathComponent:@"jessi-stdio.log"]; 
+    NSString *logPath = [[dir stringByAppendingPathComponent:@"logs"] stringByAppendingPathComponent:@"latest.log"];
+    NSString *stdioPath = [dir stringByAppendingPathComponent:@"jessi-stdio.log"];
+    
+    NSDictionary *oldLog = [NSFileManager.defaultManager attributesOfItemAtPath:logPath error:nil];
+    __block unsigned long long logOffset = oldLog.fileSize;
+    __block unsigned long long logNumber = oldLog.fileSystemFileNumber;
+    __block unsigned long long stdioOffset = 0;
 
     dispatch_source_t timer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, self.logQueue);
     dispatch_source_set_timer(timer, DISPATCH_TIME_NOW, (uint64_t)(250 * NSEC_PER_MSEC), (uint64_t)(50 * NSEC_PER_MSEC));
@@ -654,23 +654,24 @@ static BOOL jessi_looks_like_jessi_java(NSString *cmd) {
 
         NSFileManager *fm = [NSFileManager defaultManager];
 
-        BOOL hasLatest = [fm fileExistsAtPath:logPath];
+        NSDictionary *latest = [fm attributesOfItemAtPath:logPath error:nil];
+        BOOL hasLatest = latest != nil;
+        if (latest.fileSystemFileNumber != logNumber) {
+            logOffset = 0;
+            logNumber = latest.fileSystemFileNumber;
+        }
         NSString *pathToTail = hasLatest ? logPath : stdioPath;
-        off_t *offsetPtr = hasLatest ? &strongSelf->_logOffset : &strongSelf->_stdioOffset;
-
-        if (![fm fileExistsAtPath:pathToTail]) return;
-
-        NSDictionary *attrs = [fm attributesOfItemAtPath:pathToTail error:nil];
-        unsigned long long size = [attrs fileSize];
-        if ((unsigned long long)(*offsetPtr) > size) *offsetPtr = 0;
-        if ((unsigned long long)(*offsetPtr) == size) return;
+        NSDictionary *attrs = latest ?: [fm attributesOfItemAtPath:stdioPath error:nil];
+        unsigned long long *offsetPtr = hasLatest ? &logOffset : &stdioOffset;
+        if (*offsetPtr > attrs.fileSize) *offsetPtr = 0;
+        if (*offsetPtr == attrs.fileSize) return;
 
         NSFileHandle *fh = [NSFileHandle fileHandleForReadingAtPath:pathToTail];
         if (!fh) return;
         @try {
-            [fh seekToFileOffset:(unsigned long long)(*offsetPtr)];
+            [fh seekToFileOffset:*offsetPtr];
             NSData *data = [fh readDataToEndOfFile];
-            *offsetPtr = (off_t)[fh offsetInFile];
+            *offsetPtr = [fh offsetInFile];
 
             if (data.length) {
                 NSString *s = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
@@ -835,11 +836,9 @@ static BOOL jessi_read_all(int fd, void *buf, size_t len) {
     NSString *dir = [self.serversRoot stringByAppendingPathComponent:serverName];
 
     NSFileManager *fm = [NSFileManager defaultManager];
-    NSString *consoleLogPath = [dir stringByAppendingPathComponent:@"console.log"]; 
-    NSString *stdioLogPath = [dir stringByAppendingPathComponent:@"jessi-stdio.log"]; 
-    if ([fm fileExistsAtPath:consoleLogPath]) {
-        [fm removeItemAtPath:consoleLogPath error:nil];
-    }
+    self.activeServerDir = dir;
+    [self emitConsole:[NSString stringWithFormat:@"Starting server: %@\n", serverName] reset:YES];
+    NSString *stdioLogPath = [dir stringByAppendingPathComponent:@"jessi-stdio.log"];
     if ([fm fileExistsAtPath:stdioLogPath]) {
         [fm removeItemAtPath:stdioLogPath error:nil];
     }
@@ -866,12 +865,7 @@ static BOOL jessi_read_all(int fd, void *buf, size_t len) {
 
     [self configureServerFilesInDir:dir];
 
-    dispatch_async(dispatch_get_main_queue(), ^{
-        [self.console setString:@""]; 
-        [self emitConsole:[NSString stringWithFormat:@"Starting server: %@\n", serverName]];
-        [self emitConsole:[NSString stringWithFormat:@"Jar: %@\n", jar.lastPathComponent]];
-        [self emitConsole:[NSString stringWithFormat:@"Working dir: %@\n", dir]];
-    });
+    [self emitConsole:[NSString stringWithFormat:@"Jar: %@\nWorking dir: %@\n", jar.lastPathComponent, dir]];
 
     dispatch_async(dispatch_get_main_queue(), ^{ [self.delegate serverServiceDidChangeRunning:YES]; });
 
@@ -1016,12 +1010,7 @@ static BOOL jessi_read_all(int fd, void *buf, size_t len) {
 
     [self configurePumpkinFilesInDir:dir];
 
-    dispatch_async(dispatch_get_main_queue(), ^{
-        [self.console setString:@""];
-        [self emitConsole:[NSString stringWithFormat:@"Starting server: %@\n", serverName]];
-        [self emitConsole:@"Software: Pumpkin\n"];
-        [self emitConsole:[NSString stringWithFormat:@"Working dir: %@\n", dir]];
-    });
+    [self emitConsole:[NSString stringWithFormat:@"Software: Pumpkin\nWorking dir: %@\n", dir]];
 
     dispatch_async(dispatch_get_main_queue(), ^{ [self.delegate serverServiceDidChangeRunning:YES]; });
 
@@ -1109,10 +1098,7 @@ static BOOL jessi_read_all(int fd, void *buf, size_t len) {
 }
 
 - (void)clearConsole {
-    dispatch_async(dispatch_get_main_queue(), ^{
-        [self.console setString:@"Console cleared.\n"];
-        [self.delegate serverServiceDidUpdateConsole:self.console];
-    });
+    [self emitConsole:@"Console cleared.\n" reset:YES];
 }
 
 - (NSString *)cleanupStaleJVMProcessesOnMac {

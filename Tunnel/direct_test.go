@@ -21,8 +21,6 @@ type roundTrip func(*http.Request) (*http.Response, error)
 
 func (f roundTrip) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
 
-// Run the direct listener and DNS heartbeat with a loopback-only test
-// verifier. No gateway operations or external HTTP calls are needed.
 func TestDirectLifecycle(t *testing.T) {
 	ln, e := net.Listen("tcp4", "127.0.0.1:0")
 	if e != nil {
@@ -151,7 +149,6 @@ func TestMapping(t *testing.T) {
 }
 
 func TestRelaySRV(t *testing.T) {
-	// Both forced relay and failed direct mode should use the same hostname.
 	old := brokerClient
 	defer func() { brokerClient = old }()
 	for _, direct := range []bool{false, true} {
