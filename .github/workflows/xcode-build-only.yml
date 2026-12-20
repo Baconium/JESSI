@@ -1,0 +1,76 @@
+name: Xcode build only
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  SCHEME: JESSI
+  CONFIGURATION: Release
+  APP_NAME: JESSI
+
+jobs:
+  build:
+    runs-on: xcode-27
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Select Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: "27.1"
+
+      - name: Verify Xcode
+        run: xcodebuild -version
+
+      - name: Set up Go for embedded FRP client
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: Tunnel/go.mod
+          cache-dependency-path: Tunnel/go.sum
+
+      - name: Build embedded FRP client
+        run: ./Tunnel/build.sh
+
+      - name: Build JESSI for iOS (no signing, no IPA)
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p build
+          xcodebuild \
+            -project "$GITHUB_WORKSPACE/JESSI.xcodeproj" \
+            -xcconfig "$GITHUB_WORKSPACE/Tunnel/Tunnel.xcconfig" \
+            -scheme "$SCHEME" \
+            -configuration "$CONFIGURATION" \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$GITHUB_WORKSPACE/build/DerivedData" \
+            build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_STYLE=Manual \
+            IPHONEOS_DEPLOYMENT_TARGET=14.0 \
+            __DIAGNOSE_INVALID_DEPLOYMENT_TARGET_AS_ERROR=NO \
+            2>&1 | tee build/xcodebuild.log
+
+      - name: Verify built app
+        run: |
+          APP_DIR="build/DerivedData/Build/Products/${CONFIGURATION}-iphoneos/${APP_NAME}.app"
+          test -d "$APP_DIR"
+          echo "Xcode produced: $APP_DIR"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_DIR/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$APP_DIR/Info.plist"
+
+      - name: Upload Xcode build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jessi-xcode-build-log
+          path: build/xcodebuild.log
+          if-no-files-found: warn
+          retention-days: 7
