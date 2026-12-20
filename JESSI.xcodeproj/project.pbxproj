@@ -899,6 +899,7 @@
 					"-Wl,-e,_main",
 					"-Wl,-export_dynamic",
 					"-Wl,-u,_jessi_libdatachannel_jni_link_anchor",
+					"-Wl,-force_load,$(SRCROOT)/JESSI/Native/LibDataChannelJava.xcframework/ios-arm64/LibDataChannelJava.framework/LibDataChannelJava",
 					"-Wl,-exported_symbol,_main",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.baconmania.jessi;
@@ -947,6 +948,7 @@
 					"-Wl,-e,_main",
 					"-Wl,-export_dynamic",
 					"-Wl,-u,_jessi_libdatachannel_jni_link_anchor",
+					"-Wl,-force_load,$(SRCROOT)/JESSI/Native/LibDataChannelJava.xcframework/ios-arm64/LibDataChannelJava.framework/LibDataChannelJava",
 					"-Wl,-exported_symbol,_main",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.baconmania.jessi;
