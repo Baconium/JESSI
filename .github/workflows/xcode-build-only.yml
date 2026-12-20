@@ -56,10 +56,10 @@ jobs:
           set -euo pipefail
           SOURCE="$RUNNER_TEMP/libdatachannel-ios/LibDataChannelJava.xcframework"
           test -d "$SOURCE"
-          mkdir -p Native
-          rm -rf Native/LibDataChannelJava.xcframework
-          cp -R "$SOURCE" Native/LibDataChannelJava.xcframework
-          test -f Native/LibDataChannelJava.xcframework/ios-arm64/LibDataChannelJava.framework/LibDataChannelJava
+          mkdir -p JESSI/Native
+          rm -rf JESSI/Native/LibDataChannelJava.xcframework
+          cp -R "$SOURCE" JESSI/Native/LibDataChannelJava.xcframework
+          test -f JESSI/Native/LibDataChannelJava.xcframework/ios-arm64/LibDataChannelJava.framework/LibDataChannelJava
           echo "Installed iOS device and simulator XCFramework slices"
 
       - name: Build JESSI for iOS (no signing, no IPA)
