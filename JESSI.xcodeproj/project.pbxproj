@@ -630,6 +630,7 @@
 				B1C0F700A1B2C3D4E5F60040 /* main.m in Sources */,
 				B1C0F700A1B2C3D4E5F6003A /* JessiAppDelegate.m in Sources */,
 				B1C0F700A1B2C3D4E5F6003B /* JessiJavaRunner.m in Sources */,
+				B1C0F700A1B2C3D4E5F60901 /* JessiLibDataChannelAnchor.m in Sources */,
 				B1C0F700A1B2C3D4E5F60301 /* fishhook.c in Sources */,
 				B1C0F700A1B2C3D4E5F60302 /* JessiPrebootRedirect.m in Sources */,
 				B1C0F700A1B2C3D4E5F6003C /* JessiPaths.m in Sources */,
