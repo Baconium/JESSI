@@ -83,8 +83,10 @@ jobs:
             __DIAGNOSE_INVALID_DEPLOYMENT_TARGET_AS_ERROR=NO \
             2>&1 | tee build/xcodebuild.log
 
-      - name: Verify built app
+      - name: Verify built app and JNI symbols
+        shell: bash
         run: |
+          set -euo pipefail
           APP_DIR="build/DerivedData/Build/Products/${CONFIGURATION}-iphoneos/${APP_NAME}.app"
           test -d "$APP_DIR"
           echo "Xcode produced: $APP_DIR"
@@ -93,15 +95,7 @@ jobs:
           APP_BINARY="$APP_DIR/$APP_NAME"
           test -f "$APP_BINARY"
           echo "Checking exported libdatachannel JNI bootstrap symbols:"
-          xcrun nm -gU "$APP_BINARY" | grep -E '(_JNI_OnLoad|_Java_tel_schich_libdatachannel_LibDataChannel_initializeNative)      - name: Upload Xcode build log
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: jessi-xcode-build-log
-          path: build/xcodebuild.log
-          if-no-files-found: warn
-          retention-days: 7
-
+          xcrun nm -gU "$APP_BINARY" | grep -E '(_JNI_OnLoad|_Java_tel_schich_libdatachannel_LibDataChannel_initializeNative)$'
 
       - name: Upload Xcode build log
         if: always()
@@ -111,13 +105,3 @@ jobs:
           path: build/xcodebuild.log
           if-no-files-found: warn
           retention-days: 7
-
-      - name: Upload Xcode build log
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: jessi-xcode-build-log
-          path: build/xcodebuild.log
-          if-no-files-found: warn
-          retention-days: 7
-
