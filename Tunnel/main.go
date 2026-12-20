@@ -127,6 +127,7 @@ var names []string
 var currentRoute *directRoute
 var cleanupDone <-chan struct{}
 
+//export JessiStart
 func JessiStart(raw *C.char) C.int {
 	mu.Lock()
 	defer mu.Unlock()
@@ -164,6 +165,7 @@ func JessiStart(raw *C.char) C.int {
 	return 1
 }
 
+//export JessiStatus
 func JessiStatus() C.int {
 	mu.Lock()
 	defer mu.Unlock()
@@ -195,6 +197,7 @@ func relayStatus() C.int {
 	return 1
 }
 
+//export JessiStop
 func JessiStop() {
 	mu.Lock()
 	defer mu.Unlock()
@@ -204,6 +207,7 @@ func JessiStop() {
 	}
 }
 
+//export JessiWaitForCleanup
 func JessiWaitForCleanup() {
 	mu.Lock()
 	done := cleanupDone

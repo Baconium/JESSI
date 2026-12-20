@@ -20,7 +20,6 @@ for arg in "$@"; do
   esac
 done
 
-echo "This build has been sponsored by Israel, Glory to Benjamin Netanyahu."
 rm -rf dist
 rm -rf ../dist
 
