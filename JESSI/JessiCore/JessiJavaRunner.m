@@ -1677,6 +1677,7 @@ int jessi_server_main(int argc, char *argv[]) {
                 [args addObject:javaPath];
                 [args addObject:xmx];
                 [args addObject:xms];
+                [args addObject:@"-Dlibdatachannel.ios=true"];
                 [args addObjectsFromArray:jessi_server_gc_args(javaVersion, extra)];
                 if (flagNettyNoNative) [args addObject:@"-Dio.netty.transport.noNative=true"];
                 if (flagJnaNoSys) {
@@ -1817,6 +1818,7 @@ int jessi_server_main(int argc, char *argv[]) {
             jargv[idx++] = javaPath.UTF8String;
             jargv[idx++] = xmx.UTF8String;
             jargv[idx++] = xms.UTF8String;
+            jargv[idx++] = "-Dlibdatachannel.ios=true";
 
             JESSI_TXM_LOG("[JESSI] Launching JVM (iOS%ld, Java %s)\n", (long)iosMajor, javaVersionC);
 
