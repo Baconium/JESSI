@@ -2,6 +2,9 @@ name: Xcode build only
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - xcode-build-only
 
 permissions:
   contents: read
