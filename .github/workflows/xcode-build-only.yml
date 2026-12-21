@@ -196,7 +196,7 @@ jobs:
           jar tf "$WORKER_DIR/LibDataChannelJava-iOS.jar" | grep -Fx 'tel/schich/libdatachannel/Platform.class'
           jar tf "$WORKER_DIR/LibDataChannelJava-iOS.jar" | grep -Fx 'tel/schich/libdatachannel/LibDataChannel.class'
           javap -classpath "$WORKER_DIR/LibDataChannelJava-iOS.jar" tel.schich.libdatachannel.Platform | grep -F 'isIOS'
-          javap -classpath "$WORKER_DIR/LibDataChannelJava-iOS.jar" tel.schich.libdatachannel.LibDataChannel | grep -F 'initializeNative'
+          javap -classpath "$WORKER_DIR/LibDataChannelJava-iOS.jar" -c -p tel.schich.libdatachannel.LibDataChannel | grep -F 'java/lang/System.load'
           echo "Patched Java classes packaged: $WORKER_DIR/LibDataChannelJava-iOS.jar"
 
       - name: Verify built app and JNI symbols
