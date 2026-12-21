@@ -8,6 +8,7 @@ on:
       - ios-nethernet-abi-port
       - ios-xcode26-matrix
       - ios-xcode26-intel-fix
+      - ios-nethernet-runtime-patch
 
 permissions:
   contents: read
@@ -198,6 +199,16 @@ jobs:
           javap -classpath "$WORKER_DIR/LibDataChannelJava-iOS.jar" tel.schich.libdatachannel.Platform | grep -F 'isIOS'
           javap -classpath "$WORKER_DIR/LibDataChannelJava-iOS.jar" -c -p tel.schich.libdatachannel.LibDataChannel | grep -F 'java/lang/System.load'
           echo "Patched Java classes packaged: $WORKER_DIR/LibDataChannelJava-iOS.jar"
+
+      - name: Verify runtime nested-JAR patch integration
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -F 'JessiNetherNetJarPatcher' JESSI/Worker/JessiWorkerRequestHandler.m
+          grep -F 'patchModsAtPath:' JESSI/Worker/JessiWorkerRequestHandler.m
+          grep -F 'Replaced %d nested libdatachannel Java jar(s)' JESSI/JessiCore/JessiNetherNetJarPatcher.swift
+          test -s "build/DerivedData/Build/Products/${CONFIGURATION}-iphoneos/${APP_NAME}.app/Frameworks/JessiWorkerCore.framework/JessiWorkerCore"
+          echo "Runtime nested-JAR patcher is compiled into JessiWorkerCore."
 
       - name: Verify built app and JNI symbols
         shell: bash
