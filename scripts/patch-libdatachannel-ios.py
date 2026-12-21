@@ -187,6 +187,30 @@ endif()
     if s.count(marker) != 1:
         raise SystemExit("CMakeLists.txt: JNI link marker changed")
     s = s.replace(marker, archive, 1)
+    # The pinned upstream JNI CMake enables Release IPO/LTO. Apple clang then
+    # emits LLVM bitcode wrapper objects into the static archive; Xcode 27's
+    # XCFramework packager cannot classify those archive members. Keep normal
+    # native arm64 Mach-O objects for the iOS static library.
+    old_ipo = "    if(ipo_supported):\\n"
+    new_ipo = '    if(ipo_supported AND NOT CMAKE_SYSTEM_NAME STREQUAL "iOS"):\\n'
+    if old_ipo in s:
+        s = s.replace(old_ipo, new_ipo, 1)
+    elif new_ipo not in s:
+        raise SystemExit("CMakeLists.txt: IPO/LTO condition changed")
+
+    # iOS uses the same arm64 ABI spelling as macOS for the JNI classifier.
+    s = s.replace(
+        "            case MACOS: {\\n                return \\"macos-\\";\\n            }",
+        "            case IOS: {\\n                return \\"ios-\\";\\n            }\\n"
+        "            case MACOS: {\\n                return \\"macos-\\";\\n            }",
+        1
+    )
+    s = s.replace(
+        "            if (os == OS.MACOS) {",
+        "            if (os == OS.MACOS || os == OS.IOS) {",
+        1
+    )
+
     p.write_text(s)
 
 p = root / "jni/conanfile.py"
