@@ -97,6 +97,12 @@ JESSI is still being actively developed, and plenty of more features will come. 
 - Keep alive, run the server in the background even with the screen off
 - Server config GUI
 
+## Direct connections and relay fallback
+
+Choose **Settings → Connection → JESSI Pro**. **Always use relay** starts on so your IP stays private. Turn it off to allow direct Java connections. JESSI may request a temporary TCP port on your router and publish your IP in DNS after the relay verifies it can reach your server. Cached addresses can persist after you stop. Changing modes reconnects the tunnel.
+
+Share the one Minecraft address on the Launch screen. Java 1.3 (including the prerelease) and later can find the port using DNS. Java 1.2.x sends the hostname on join but omits it from server-list pings. For 1.2.x and earlier, copy the address with its port so both joining and server-list checks use the right server. Extra ports and Eaglercraft continue through the relay.
+
 ## Keeping JESSI Pro online
 
 Choose **JESSI Pro** under **Settings → Connection**, then select a method under **KeepAlive** and enable **Keep alive in background**.

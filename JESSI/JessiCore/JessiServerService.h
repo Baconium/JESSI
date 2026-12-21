@@ -5,7 +5,7 @@ NS_ASSUME_NONNULL_BEGIN
 FOUNDATION_EXPORT NSString *const JessiPumpkinLibraryFileName;
 
 @protocol JessiServerServiceDelegate <NSObject>
-- (void)serverServiceDidUpdateConsole:(NSString *)consoleText;
+- (void)serverServiceDidAppendConsole:(NSString *)text reset:(BOOL)reset directory:(nullable NSString *)directory;
 - (void)serverServiceDidChangeRunning:(BOOL)isRunning;
 @optional
 - (void)serverServiceDidFailToEnableJIT:(NSString *)message;

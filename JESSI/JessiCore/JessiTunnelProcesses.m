@@ -23,6 +23,7 @@ static void jessi_child_watch_parent(dispatch_block_t onExit) {
 extern int JessiStart(const char *settings);
 extern int JessiStatus(void);
 extern void JessiStop(void);
+extern void JessiWaitForCleanup(void);
 
 int jessi_pro_main(void) {
     @autoreleasepool {
@@ -50,6 +51,7 @@ int jessi_pro_main(void) {
             if (dispatch_semaphore_wait(stopped, dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC)) == 0) break;
         }
         JessiStop();
+        JessiWaitForCleanup();
         return 0;
     }
 }

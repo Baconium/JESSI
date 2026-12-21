@@ -38,15 +38,24 @@ func TestLoopback(t *testing.T) {
 		defer tcp.Close()
 		local := tcp.Addr().(*net.TCPAddr).Port
 		go func() {
-			c, e := tcp.Accept()
-			if e != nil {
-				return
+			sizes := []int{5}
+			if slot == 0 {
+				sizes = append(sizes, 1, 2)
 			}
-			defer c.Close()
-			b := make([]byte, 5)
-			if _, e = io.ReadFull(c, b); e == nil {
-				b[0] = byte(slot)
-				c.Write(b)
+			for _, size := range sizes {
+				c, e := tcp.Accept()
+				if e != nil {
+					return
+				}
+				b := make([]byte, size)
+				c.SetDeadline(time.Now().Add(3 * time.Second))
+				if _, e = io.ReadFull(c, b); e == nil {
+					if size == 5 {
+						b[0] = byte(slot)
+					}
+					c.Write(b)
+				}
+				c.Close()
 			}
 		}()
 		kind := "tcp"
@@ -106,6 +115,23 @@ func TestLoopback(t *testing.T) {
 		buf := make([]byte, 5)
 		if _, e = io.ReadFull(c, buf); e != nil || buf[0] != byte(slot) || string(buf[1:]) != "ello" {
 			t.Fatal(name, e)
+		}
+	}
+	for _, ping := range []string{"\xfe", "\xfe\x01"} {
+		c, err := net.DialTimeout("tcp", "127.0.0.1:"+strconv.Itoa(base), 3*time.Second)
+		if err != nil {
+			t.Fatal(err)
+		}
+		c.SetDeadline(time.Now().Add(3 * time.Second))
+		if _, err = io.WriteString(c, ping); err != nil {
+			c.Close()
+			t.Fatal(err)
+		}
+		got := make([]byte, len(ping))
+		_, err = io.ReadFull(c, got)
+		c.Close()
+		if err != nil || string(got) != ping {
+			t.Fatalf("legacy %x: got %x, %v", ping, got, err)
 		}
 	}
 }

@@ -1,4 +1,3 @@
-// Embedded FRP client. Never load arbitrary FRP configuration from the API.
 package main
 
 import "C"
@@ -20,13 +19,13 @@ type mapping struct {
 }
 type settings struct {
 	Host, Ticket string
+	Address      string
+	Direct       bool
 	EaglerHost   string
 	Base         int
 	Ports        []mapping
 }
 
-// Negotiate the transport before FRP login so only one session uses the ticket.
-// Independent QUIC streams keep packet loss on one player from stalling all players.
 type preferredConnector struct {
 	client.Connector
 	ctx context.Context
@@ -42,13 +41,10 @@ func relayConnector(ctx context.Context, cfg *v1.ClientCommonConfig) client.Conn
 }
 
 func (c *preferredConnector) Open() error {
-	// Bound the delay on networks that silently drop UDP. FRP uses this
-	// context for QUIC dialing only. The connection is owned by Close.
 	dial, cancel := context.WithTimeout(c.ctx, time.Second)
 	defer cancel()
 	cfg := *c.cfg
 	cfg.Transport.Protocol = "quic"
-	// Slot zero on the first allocation is TCP-only, leaving UDP 30000 free.
 	cfg.ServerPort = 30000
 	q := client.NewConnector(dial, &cfg)
 	if err := q.Open(); err == nil {
@@ -71,7 +67,6 @@ func configure(s settings, ca string) (*client.Service, []string, error) {
 	cfg.Transport.TLS.UseSystemCa = true
 	cfg.Transport.TLS.TrustedCaFile = ca
 	cfg.Transport.TLS.ServerName = s.Host
-	// Keep authenticated work streams ready for status, login and concurrent joins.
 	cfg.Transport.PoolCount = 3
 	cfg.Transport.HeartbeatInterval = 20
 	cfg.Transport.HeartbeatTimeout = 60
@@ -84,7 +79,6 @@ func configure(s settings, ca string) (*client.Service, []string, error) {
 		}
 		seen[m.Slot] = true
 		if m.Slot == 0 && s.EaglerHost != "" {
-			// EaglerWeb and the WebSocket listener share the local Java port.
 			web := &v1.HTTPProxyConfig{}
 			web.Name = fmt.Sprintf("jessi-%d-eagler", s.Base)
 			web.Type = "http"
@@ -130,6 +124,8 @@ var mu sync.Mutex
 var active *client.Service
 var cancel context.CancelFunc
 var names []string
+var currentRoute *directRoute
+var cleanupDone <-chan struct{}
 
 //export JessiStart
 func JessiStart(raw *C.char) C.int {
@@ -145,6 +141,18 @@ func JessiStart(raw *C.char) C.int {
 	}
 	ctx, stop := context.WithCancel(context.Background())
 	active, cancel, names = svc, stop, list
+	route := &directRoute{settings: s}
+	currentRoute = route
+	done := make(chan struct{})
+	cleanupDone = done
+	go func() {
+		defer close(done)
+		route.run(ctx, func() bool {
+			mu.Lock()
+			defer mu.Unlock()
+			return active == svc && relayStatus() == 1
+		})
+	}()
 	go func() {
 		defer stop()
 		_ = svc.Run(ctx)
@@ -161,6 +169,16 @@ func JessiStart(raw *C.char) C.int {
 func JessiStatus() C.int {
 	mu.Lock()
 	defer mu.Unlock()
+	if status := relayStatus(); status != 1 {
+		return status
+	}
+	if state := currentRoute.mode.Load(); state != 0 {
+		return C.int(state)
+	}
+	return 1
+}
+
+func relayStatus() C.int {
 	if active == nil {
 		return -1
 	}
@@ -188,4 +206,18 @@ func JessiStop() {
 		active = nil
 	}
 }
+
+//export JessiWaitForCleanup
+func JessiWaitForCleanup() {
+	mu.Lock()
+	done := cleanupDone
+	mu.Unlock()
+	if done != nil {
+		select {
+		case <-done:
+		case <-time.After(7 * time.Second):
+		}
+	}
+}
+
 func main() {}

@@ -15,7 +15,6 @@ import (
 	"github.com/gorilla/websocket"
 )
 
-// Run against the real FRPS and PHP plugin with tests/run_local.py.
 func TestEagler(t *testing.T) {
 	host := os.Getenv("TEST_EAGLER_HOST")
 	if host == "" {
