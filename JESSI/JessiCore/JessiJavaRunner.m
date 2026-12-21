@@ -1537,6 +1537,17 @@ static int jessi_spawn_external_java_args(NSArray<NSString *> *args) {
     return code;
 }
 
+static NSString *jessi_libdatachannel_bootclasspath_arg(void) {
+    NSString *workerBundlePath = [[NSBundle mainBundle] bundlePath];
+    NSString *jarPath = [workerBundlePath stringByAppendingPathComponent:@"LibDataChannelJava-iOS.jar"];
+    if (![[NSFileManager defaultManager] fileExistsAtPath:jarPath]) {
+        NSLog(@"[JESSI] Patched libdatachannel Java JAR not found in worker bundle: %@", jarPath);
+        return nil;
+    }
+    NSLog(@"[JESSI] Adding patched libdatachannel Java JAR to JVM boot class path: %@", jarPath);
+    return [@"-Xbootclasspath/a:" stringByAppendingString:jarPath];
+}
+
 static NSString *jessi_libdatachannel_native_library_arg(void) {
     NSString *frameworksPath = [[JessiPaths appBundle] privateFrameworksPath];
     if (frameworksPath.length == 0) {
@@ -1833,6 +1844,8 @@ int jessi_server_main(int argc, char *argv[]) {
             jargv[idx++] = xmx.UTF8String;
             jargv[idx++] = xms.UTF8String;
             jargv[idx++] = "-Dlibdatachannel.ios=true";
+            NSString *libDataChannelBootArg = jessi_libdatachannel_bootclasspath_arg();
+            if (libDataChannelBootArg) jargv[idx++] = libDataChannelBootArg.UTF8String;
             NSString *libDataChannelNativeArg = jessi_libdatachannel_native_library_arg();
             if (libDataChannelNativeArg) jargv[idx++] = libDataChannelNativeArg.UTF8String;
 
