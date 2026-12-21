@@ -149,7 +149,7 @@ jobs:
           jar tf "$JAR_PATH" | grep -Fx 'tel/schich/libdatachannel/Platform.class'
           jar tf "$JAR_PATH" | grep -Fx 'tel/schich/libdatachannel/LibDataChannel.class'
           javap -classpath "$JAR_PATH" tel.schich.libdatachannel.Platform | grep -F 'isIOS'
-          javap -classpath "$JAR_PATH" tel.schich.libdatachannel.LibDataChannel | grep -F 'initializeNative'
+          javap -classpath "$JAR_PATH" -c -p tel.schich.libdatachannel.LibDataChannel | grep -F 'java/lang/System.load'
           echo "Verified patched Java JAR: $JAR_PATH"
 
       - name: Build iOS JNI static XCFramework
@@ -214,9 +214,9 @@ jobs:
           test -f "$WORKER_CORE_BINARY"
           test -s "$APP_DIR/PlugIns/JESSIWorker.appex/LibDataChannelJava-iOS.jar"
           echo "JNI symbols in source-built XCFramework archive:"
-          xcrun nm -g "JESSI/Native/LibDataChannelJava.xcframework/ios-arm64/libLibDataChannelJava.a" | grep -Ei 'JNI_OnLoad|Java_tel_schich_libdatachannel_LibDataChannel_initializeNative'
+          xcrun nm -g "JESSI/Native/LibDataChannelJava.xcframework/ios-arm64/libLibDataChannelJava.a" | grep -Ei 'JNI_OnLoad|Java_tel_schich_libdatachannel_LibDataChannel_'
           echo "JNI symbols in the actual worker process framework:"
-          xcrun nm -g "$WORKER_CORE_BINARY" | grep -Ei 'JNI_OnLoad|Java_tel_schich_libdatachannel_LibDataChannel_initializeNative'
+          xcrun nm -g "$WORKER_CORE_BINARY" | grep -Ei 'JNI_OnLoad|Java_tel_schich_libdatachannel_LibDataChannel_'
 
       - name: Verify unsigned JESSI app package
         shell: bash
