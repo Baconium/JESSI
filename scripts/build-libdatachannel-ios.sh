@@ -56,45 +56,14 @@ conan install "$SOURCE/jni" \
   --build=missing \
   -s build_type=Release
 
-# Conan's CMakeDeps generator emits a lowercase openssl-config.cmake,
-# while libsrtp uses find_package(OpenSSL). Provide the canonical CMake
-# package name and the imported targets expected by libsrtp.
-OPENSSL_CONFIG="$(find "$OUTPUT/conan" -maxdepth 2 -iname 'openssl-config.cmake' -print -quit)"
-if [[ -z "$OPENSSL_CONFIG" ]]; then
-  echo "Conan did not generate openssl-config.cmake" >&2
+# Conan CMakeDeps generates the canonical OpenSSLConfig.cmake and
+# FindOpenSSL.cmake in the generator folder. Use that folder directly;
+# do not replace its config with a hand-written wrapper.
+test -f "$OUTPUT/conan/OpenSSLConfig.cmake" || {
+  echo "Conan did not generate OpenSSLConfig.cmake" >&2
   find "$OUTPUT/conan" -maxdepth 3 -type f -print >&2
   exit 1
-fi
-OPENSSL_CONFIG_DIR="$(dirname "$OPENSSL_CONFIG")"
-cat > "$OPENSSL_CONFIG_DIR/OpenSSLConfig.cmake" <<'CMAKE'
-include("${CMAKE_CURRENT_LIST_DIR}/openssl-config.cmake")
-if(TARGET openssl::openssl)
-  if(NOT TARGET OpenSSL::Crypto)
-    add_library(OpenSSL::Crypto INTERFACE IMPORTED)
-    set_property(TARGET OpenSSL::Crypto PROPERTY INTERFACE_LINK_LIBRARIES openssl::openssl)
-  endif()
-  if(NOT TARGET OpenSSL::SSL)
-    add_library(OpenSSL::SSL INTERFACE IMPORTED)
-    set_property(TARGET OpenSSL::SSL PROPERTY INTERFACE_LINK_LIBRARIES openssl::openssl)
-  endif()
-endif()
-set(OpenSSL_FOUND TRUE)
-set(OPENSSL_FOUND TRUE)
-set(OPENSSL_VERSION "3.6.3")
-set(OPENSSL_VERSION_STRING "3.6.3")
-CMAKE
-cat > "$OPENSSL_CONFIG_DIR/OpenSSLConfigVersion.cmake" <<'CMAKE'
-set(PACKAGE_VERSION "3.6.3")
-if(PACKAGE_FIND_VERSION VERSION_GREATER PACKAGE_VERSION)
-  set(PACKAGE_VERSION_COMPATIBLE FALSE)
-else()
-  set(PACKAGE_VERSION_COMPATIBLE TRUE)
-endif()
-set(PACKAGE_VERSION_EXACT FALSE)
-if(PACKAGE_FIND_VERSION STREQUAL PACKAGE_VERSION)
-  set(PACKAGE_VERSION_EXACT TRUE)
-endif()
-CMAKE
+}
 
 BUILD_DIR="$OUTPUT/build-ios-arm64"
 cmake -S "$SOURCE/jni" -B "$BUILD_DIR" \
@@ -102,6 +71,7 @@ cmake -S "$SOURCE/jni" -B "$BUILD_DIR" \
   -DCMAKE_PREFIX_PATH="$OUTPUT/conan" \
   -DOpenSSL_DIR="$OUTPUT/conan" \
   -DZLIB_DIR="$OUTPUT/conan" \
+  -DCMAKE_MODULE_PATH="$OUTPUT/conan" \
   -DCMAKE_SYSTEM_NAME=iOS \
   -DCMAKE_OSX_SYSROOT=iphoneos \
   -DCMAKE_OSX_ARCHITECTURES=arm64 \
