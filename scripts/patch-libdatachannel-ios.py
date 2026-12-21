@@ -174,7 +174,7 @@ if "LIBDATACHANNEL_JNI_IOS" not in s:
     )
     marker = "target_link_libraries(datachannel-java PRIVATE datachannel-static)\n"
     archive = marker + """if(LIBDATACHANNEL_JNI_IOS)
-    set(LIBDATACHANNEL_JAVA_IOS_ARCHIVE "${CMAKE_CURRENT_BINARY_DIR}/LibDataChannelJava")
+    set(LIBDATACHANNEL_JAVA_IOS_ARCHIVE "${CMAKE_CURRENT_BINARY_DIR}/libLibDataChannelJava.a")
     set(LIBDATACHANNEL_JAVA_IOS_ARCHIVES
         "$<TARGET_FILE:datachannel-java>"
         "$<TARGET_FILE:datachannel-static>"
