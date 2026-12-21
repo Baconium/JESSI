@@ -129,6 +129,26 @@ MERGED_ARCHIVE="$BUILD_DIR/libLibDataChannelJava-with-openssl.a"
 xcrun libtool -static -o "$MERGED_ARCHIVE" "$ARCHIVE" "$OPENSSL_SSL_ARCHIVE" "$OPENSSL_CRYPTO_ARCHIVE"
 mv "$MERGED_ARCHIVE" "$ARCHIVE"
 
+# OpenSSL is a Conan-built static dependency of libdatachannel. The
+# custom archive assembly can omit imported Conan component archives, so
+# bundle the exact iOS static libraries explicitly.
+OPENSSL_SSL_COUNT="$(find "$CONAN_HOME/p" -type f -path '*/lib/libssl.a' | wc -l | tr -d ' ')"
+OPENSSL_CRYPTO_COUNT="$(find "$CONAN_HOME/p" -type f -path '*/lib/libcrypto.a' | wc -l | tr -d ' ')"
+if [ "$OPENSSL_SSL_COUNT" != "1" ] || [ "$OPENSSL_CRYPTO_COUNT" != "1" ]; then
+  echo "Expected exactly one Conan iOS libssl.a and libcrypto.a (found SSL=$OPENSSL_SSL_COUNT, Crypto=$OPENSSL_CRYPTO_COUNT)" >&2
+  find "$CONAN_HOME/p" -type f \\( -name 'libssl.a' -o -name 'libcrypto.a' \\) -print >&2
+  exit 1
+fi
+OPENSSL_SSL_ARCHIVE="$(find "$CONAN_HOME/p" -type f -path '*/lib/libssl.a' -print -quit)"
+OPENSSL_CRYPTO_ARCHIVE="$(find "$CONAN_HOME/p" -type f -path '*/lib/libcrypto.a' -print -quit)"
+test -s "$OPENSSL_SSL_ARCHIVE"
+test -s "$OPENSSL_CRYPTO_ARCHIVE"
+echo "Bundling Conan OpenSSL archives:"
+file "$OPENSSL_SSL_ARCHIVE" "$OPENSSL_CRYPTO_ARCHIVE"
+MERGED_ARCHIVE="$BUILD_DIR/libLibDataChannelJava-with-openssl.a"
+xcrun libtool -static -o "$MERGED_ARCHIVE" "$ARCHIVE" "$OPENSSL_SSL_ARCHIVE" "$OPENSSL_CRYPTO_ARCHIVE"
+mv "$MERGED_ARCHIVE" "$ARCHIVE"
+
 echo "Inspecting generated iOS static library"
 file "$ARCHIVE"
 xcrun ar -t "$ARCHIVE" > "$OUTPUT/archive-members.txt"
@@ -141,63 +161,11 @@ grep -E 'srtp' "$OUTPUT/archive-members.txt" >/dev/null || {
   echo "Combined archive is missing libsrtp2 object members" >&2
   exit 1
 }
-# This is a real native Mach-O archive check. If LLVM bitcode wrapper objects
-# remain, lipo fails here, before XCFramework packaging is attempted.
+# Confirm these are ordinary arm64 Mach-O objects and that both OpenSSL
+# libraries are present before attempting XCFramework packaging.
 xcrun lipo -info "$ARCHIVE"
-# Fail here rather than later in the Xcode app link if OpenSSL objects
-# were not actually merged into the distributable static archive.
-xcrun nm -arch arm64 -g "$ARCHIVE" | grep -E '[[:space:]][TDB][[:space:]]_OPENSSL_init_ssl
-
-# This archive exposes JNI symbols only; no Objective-C/Swift headers are
-# consumed by the app target, so package it as a library without a dummy header dir.
-XCFRAMEWORK="$OUTPUT/$FRAMEWORK_NAME.xcframework"
-rm -rf "$XCFRAMEWORK"
-xcodebuild -create-xcframework \
-  -library "$ARCHIVE" \
-  -output "$XCFRAMEWORK"
-
-test -f "$XCFRAMEWORK/Info.plist"
-plutil -lint "$XCFRAMEWORK/Info.plist"
-PACKAGED_ARCHIVE="$XCFRAMEWORK/ios-arm64/liblibdatachanneljava.a"
-if [ ! -f "$PACKAGED_ARCHIVE" ]; then
-  PACKAGED_ARCHIVE="$XCFRAMEWORK/ios-arm64/libLibDataChannelJava.a"
-fi
-test -s "$PACKAGED_ARCHIVE" || {
-  echo "XCFramework does not contain the expected iOS arm64 static library" >&2
-  find "$XCFRAMEWORK" -maxdepth 3 -type f -print >&2
-  exit 1
-}
-xcrun lipo -info "$PACKAGED_ARCHIVE"
-xcrun nm -arch arm64 -g "$PACKAGED_ARCHIVE" | grep -E '_JNI_OnLoad|_Java_tel_schich_libdatachannel_LibDataChannel_initializeNative'
-/usr/libexec/PlistBuddy -c 'Print :AvailableLibraries:0:LibraryIdentifier' "$XCFRAMEWORK/Info.plist"
-echo "Built and verified iOS JNI XCFramework: $XCFRAMEWORK"
-
-xcrun nm -arch arm64 -g "$ARCHIVE" | grep -E '[[:space:]][TDB][[:space:]]_EVP_MAC_fetch
-
-# This archive exposes JNI symbols only; no Objective-C/Swift headers are
-# consumed by the app target, so package it as a library without a dummy header dir.
-XCFRAMEWORK="$OUTPUT/$FRAMEWORK_NAME.xcframework"
-rm -rf "$XCFRAMEWORK"
-xcodebuild -create-xcframework \
-  -library "$ARCHIVE" \
-  -output "$XCFRAMEWORK"
-
-test -f "$XCFRAMEWORK/Info.plist"
-plutil -lint "$XCFRAMEWORK/Info.plist"
-PACKAGED_ARCHIVE="$XCFRAMEWORK/ios-arm64/liblibdatachanneljava.a"
-if [ ! -f "$PACKAGED_ARCHIVE" ]; then
-  PACKAGED_ARCHIVE="$XCFRAMEWORK/ios-arm64/libLibDataChannelJava.a"
-fi
-test -s "$PACKAGED_ARCHIVE" || {
-  echo "XCFramework does not contain the expected iOS arm64 static library" >&2
-  find "$XCFRAMEWORK" -maxdepth 3 -type f -print >&2
-  exit 1
-}
-xcrun lipo -info "$PACKAGED_ARCHIVE"
-xcrun nm -arch arm64 -g "$PACKAGED_ARCHIVE" | grep -E '_JNI_OnLoad|_Java_tel_schich_libdatachannel_LibDataChannel_initializeNative'
-/usr/libexec/PlistBuddy -c 'Print :AvailableLibraries:0:LibraryIdentifier' "$XCFRAMEWORK/Info.plist"
-echo "Built and verified iOS JNI XCFramework: $XCFRAMEWORK"
-
+xcrun nm -arch arm64 -g "$ARCHIVE" | awk '$2 == "T" && $3 == "_OPENSSL_init_ssl" { found=1 } END { exit !found }'
+xcrun nm -arch arm64 -g "$ARCHIVE" | awk '$2 == "T" && $3 == "_EVP_MAC_fetch" { found=1 } END { exit !found }'
 xcrun nm -arch arm64 -g "$ARCHIVE" | grep -E '_JNI_OnLoad|_Java_tel_schich_libdatachannel_LibDataChannel_initializeNative'
 
 # This archive exposes JNI symbols only; no Objective-C/Swift headers are
@@ -221,5 +189,7 @@ test -s "$PACKAGED_ARCHIVE" || {
 }
 xcrun lipo -info "$PACKAGED_ARCHIVE"
 xcrun nm -arch arm64 -g "$PACKAGED_ARCHIVE" | grep -E '_JNI_OnLoad|_Java_tel_schich_libdatachannel_LibDataChannel_initializeNative'
+xcrun nm -arch arm64 -g "$PACKAGED_ARCHIVE" | awk '$2 == "T" && $3 == "_OPENSSL_init_ssl" { found=1 } END { exit !found }'
+xcrun nm -arch arm64 -g "$PACKAGED_ARCHIVE" | awk '$2 == "T" && $3 == "_EVP_MAC_fetch" { found=1 } END { exit !found }'
 /usr/libexec/PlistBuddy -c 'Print :AvailableLibraries:0:LibraryIdentifier' "$XCFRAMEWORK/Info.plist"
 echo "Built and verified iOS JNI XCFramework: $XCFRAMEWORK"
