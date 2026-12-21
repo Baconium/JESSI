@@ -77,7 +77,7 @@ jobs:
           mkdir -p JESSI/Native
           rm -rf JESSI/Native/LibDataChannelJava.xcframework
           cp -R "$RUNNER_TEMP/libdatachannel-ios/LibDataChannelJava.xcframework" JESSI/Native/LibDataChannelJava.xcframework
-          test -f JESSI/Native/LibDataChannelJava.xcframework/ios-arm64/LibDataChannelJava.framework/LibDataChannelJava
+          test -f JESSI/Native/LibDataChannelJava.xcframework/ios-arm64/libLibDataChannelJava.a
       - name: Build JESSI for iOS (no signing, no IPA)
         shell: bash
         run: |
@@ -111,7 +111,7 @@ jobs:
           APP_BINARY="$APP_DIR/$APP_NAME"
           test -f "$APP_BINARY"
           echo "JNI symbols in source-built XCFramework archive:"
-          xcrun nm -g "JESSI/Native/LibDataChannelJava.xcframework/ios-arm64/LibDataChannelJava.framework/LibDataChannelJava" | grep -Ei 'JNI_OnLoad|Java_tel_schich_libdatachannel_LibDataChannel_initializeNative'
+          xcrun nm -g "JESSI/Native/LibDataChannelJava.xcframework/ios-arm64/libLibDataChannelJava.a" | grep -Ei 'JNI_OnLoad|Java_tel_schich_libdatachannel_LibDataChannel_initializeNative'
           echo "JNI-related symbols in final JESSI executable:"
           xcrun nm -g "$APP_BINARY" | grep -Ei 'JNI_OnLoad|Java_tel_schich_libdatachannel|jessi_libdatachannel|rtc' || true
 
