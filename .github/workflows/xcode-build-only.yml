@@ -135,7 +135,22 @@ jobs:
 
       - name: Build patched libdatachannel Java JAR
         working-directory: libdatachannel-java
-        run: ./gradlew --no-configuration-cache jar
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The unqualified "jar" task selector also matches subproject JAR
+          # tasks, which pull in every native cross-build target (including
+          # Windows/Docker). Build only the root Java binding JAR: its native
+          # iOS archive is built separately by build-libdatachannel-ios.sh.
+          ./gradlew --no-configuration-cache :jar
+          JAR_PATH="$(find build/libs -maxdepth 1 -type f -name '*.jar' ! -name '*sources*' ! -name '*javadoc*' | head -n 1)"
+          test -n "$JAR_PATH"
+          test -s "$JAR_PATH"
+          jar tf "$JAR_PATH" | grep -Fx 'tel/schich/libdatachannel/Platform.class'
+          jar tf "$JAR_PATH" | grep -Fx 'tel/schich/libdatachannel/LibDataChannel.class'
+          javap -classpath "$JAR_PATH" tel.schich.libdatachannel.Platform | grep -F 'isIOS'
+          javap -classpath "$JAR_PATH" tel.schich.libdatachannel.LibDataChannel | grep -F 'initializeNative'
+          echo "Verified patched Java JAR: $JAR_PATH"
 
       - name: Build iOS JNI static XCFramework
         run: |
