@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - xcode-build-only
+      - ios-nethernet-abi-port
 
 permissions:
   contents: read
@@ -41,27 +42,42 @@ jobs:
       - name: Build embedded FRP client
         run: ./Tunnel/build.sh
 
-      - name: Download iOS libdatachannel JNI XCFramework
-        uses: actions/download-artifact@v4
-        with:
-          name: libdatachannel-ios
-          repository: NostrGameEngine/libdatachannel-java
-          run-id: 48835987726
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          path: ${{ runner.temp }}/libdatachannel-ios
+      - name: Install native build tools
+        run: |
+          brew install cmake conan
 
-      - name: Install libdatachannel XCFramework
+      - name: Set up Java for libdatachannel JNI generation
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Checkout exact libdatachannel Java source used by Geyser
         shell: bash
         run: |
           set -euo pipefail
-          SOURCE="$RUNNER_TEMP/libdatachannel-ios/LibDataChannelJava.xcframework"
-          test -d "$SOURCE"
+          git clone https://github.com/EduGeyser/libdatachannel-java.git libdatachannel-java
+          git -C libdatachannel-java checkout 0167dc54ac4ae6437965cef679e1a3d5a6de76f8
+          git -C libdatachannel-java submodule update --init --recursive
+          test "$(git -C libdatachannel-java rev-parse HEAD)" = "0167dc54ac4ae6437965cef679e1a3d5a6de76f8"
+          git -C libdatachannel-java submodule status
+
+      - name: Patch pinned Java and JNI sources for static iOS initialization
+        run: python3 scripts/patch-libdatachannel-ios.py
+
+      - name: Generate JNI headers from the exact Java API
+        working-directory: libdatachannel-java
+        run: ./gradlew --no-configuration-cache compileJava
+
+      - name: Build iOS JNI static XCFramework
+        run: |
+          set -o pipefail
+          chmod +x scripts/build-libdatachannel-ios.sh
+          scripts/build-libdatachannel-ios.sh "$GITHUB_WORKSPACE/libdatachannel-java" "$RUNNER_TEMP/libdatachannel-ios" 2>&1 | tee build-libdatachannel-ios.log
           mkdir -p JESSI/Native
           rm -rf JESSI/Native/LibDataChannelJava.xcframework
-          cp -R "$SOURCE" JESSI/Native/LibDataChannelJava.xcframework
+          cp -R "$RUNNER_TEMP/libdatachannel-ios/LibDataChannelJava.xcframework" JESSI/Native/LibDataChannelJava.xcframework
           test -f JESSI/Native/LibDataChannelJava.xcframework/ios-arm64/LibDataChannelJava.framework/LibDataChannelJava
-          echo "Installed iOS device and simulator XCFramework slices"
-
       - name: Build JESSI for iOS (no signing, no IPA)
         shell: bash
         run: |
@@ -94,8 +110,8 @@ jobs:
           /usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$APP_DIR/Info.plist"
           APP_BINARY="$APP_DIR/$APP_NAME"
           test -f "$APP_BINARY"
-          echo "JNI symbols in supplied XCFramework archive:"
-          xcrun nm -g "JESSI/Native/LibDataChannelJava.xcframework/ios-arm64/LibDataChannelJava.framework/LibDataChannelJava" | grep -Ei 'JNI_OnLoad|Java_tel_schich_libdatachannel_LibDataChannel_initializeNative' || true
+          echo "JNI symbols in source-built XCFramework archive:"
+          xcrun nm -g "JESSI/Native/LibDataChannelJava.xcframework/ios-arm64/LibDataChannelJava.framework/LibDataChannelJava" | grep -Ei 'JNI_OnLoad|Java_tel_schich_libdatachannel_LibDataChannel_initializeNative'
           echo "JNI-related symbols in final JESSI executable:"
           xcrun nm -g "$APP_BINARY" | grep -Ei 'JNI_OnLoad|Java_tel_schich_libdatachannel|jessi_libdatachannel|rtc' || true
 
@@ -117,6 +133,14 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - name: Upload native build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: libdatachannel-ios-build-log
+          path: build-libdatachannel-ios.log
+          if-no-files-found: warn
+          retention-days: 7
       - name: Upload Xcode build log
         if: always()
         uses: actions/upload-artifact@v4
