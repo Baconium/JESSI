@@ -1847,7 +1847,7 @@ int jessi_server_main(int argc, char *argv[]) {
             NSString *libDataChannelBootArg = jessi_libdatachannel_bootclasspath_arg();
             NSString *libDataChannelNativeArg = jessi_libdatachannel_native_library_arg();
             if (!jessi_is_running_on_macos() && (!libDataChannelBootArg || !libDataChannelNativeArg)) {
-                fprintf(stderr, "[JESSI NetherNet] Fatal: iOS Java binding or native framework is unavailable; refusing to launch JVM.\\n");
+                fprintf(stderr, "[JESSI NetherNet] Fatal: iOS Java binding or native framework is unavailable; refusing to launch JVM.\n");
                 return 7;
             }
             if (libDataChannelBootArg) jargv[idx++] = libDataChannelBootArg.UTF8String;
