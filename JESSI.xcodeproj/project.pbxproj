@@ -8,7 +8,6 @@
 
 /* Begin PBXBuildFile section */
 		B1C0F700A1B2C3D4E5F60901 /* JessiLibDataChannelAnchor.m in Sources */ = {isa = PBXBuildFile; fileRef = B1C0F700A1B2C3D4E5F60902 /* JessiLibDataChannelAnchor.m */; };
-		B1C0F700A1B2C3D4E5F60903 /* LibDataChannelJava.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = B1C0F700A1B2C3D4E5F60904 /* LibDataChannelJava.xcframework */; };
 		B1C0F700A1B2C3D4E5F60032 /* CreateServerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1C0F700A1B2C3D4E5F60005 /* CreateServerView.swift */; };
 		B1C0F700A1B2C3D4E5F60033 /* DoneToolbarTextField.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1C0F700A1B2C3D4E5F60006 /* DoneToolbarTextField.swift */; };
 		B1C0F700A1B2C3D4E5F60034 /* FileBrowserView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1C0F700A1B2C3D4E5F60007 /* FileBrowserView.swift */; };
@@ -228,7 +227,6 @@
 			files = (
 				B1C0F700A1B2C3D4E5F60110 /* ZIPFoundation in Frameworks */,
 				B1C0F700A1B2C3D4E5F60111 /* SWCompression in Frameworks */,
-				B1C0F700A1B2C3D4E5F60903 /* LibDataChannelJava.xcframework in Frameworks */,
 				B1C0F700A1B2C3D4E5F60514 /* JessiJIT.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -903,6 +901,7 @@
 					"Security",
 					"-framework",
 					"CoreFoundation",
+					"-lc++",
 					"-Wl,-force_load,$(SRCROOT)/JESSI/Native/LibDataChannelJava.xcframework/ios-arm64/libLibDataChannelJava.a",
 					"-Wl,-exported_symbol,_JNI_OnLoad",
 					"-Wl,-exported_symbol,_Java_tel_schich_libdatachannel_LibDataChannel_initializeNative",
@@ -958,6 +957,7 @@
 					"Security",
 					"-framework",
 					"CoreFoundation",
+					"-lc++",
 					"-Wl,-force_load,$(SRCROOT)/JESSI/Native/LibDataChannelJava.xcframework/ios-arm64/libLibDataChannelJava.a",
 					"-Wl,-exported_symbol,_JNI_OnLoad",
 					"-Wl,-exported_symbol,_Java_tel_schich_libdatachannel_LibDataChannel_initializeNative",
