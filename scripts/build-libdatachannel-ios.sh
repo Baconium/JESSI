@@ -124,17 +124,12 @@ grep -E 'srtp' "$OUTPUT/archive-members.txt" >/dev/null || {
 xcrun lipo -info "$ARCHIVE"
 xcrun nm -arch arm64 -g "$ARCHIVE" | grep -E '_JNI_OnLoad|_Java_tel_schich_libdatachannel_LibDataChannel_initializeNative'
 
-HEADERS="$OUTPUT/$FRAMEWORK_NAME-headers"
-rm -rf "$HEADERS"
-mkdir -p "$HEADERS"
-# The JNI bridge is consumed by the app linker and Java runtime, not by
-# Objective-C/Swift source, so no public C headers are required.
-
+# This archive exposes JNI symbols only; no Objective-C/Swift headers are
+# consumed by the app target, so package it as a library without a dummy header dir.
 XCFRAMEWORK="$OUTPUT/$FRAMEWORK_NAME.xcframework"
 rm -rf "$XCFRAMEWORK"
 xcodebuild -create-xcframework \
   -library "$ARCHIVE" \
-  -headers "$HEADERS" \
   -output "$XCFRAMEWORK"
 
 test -f "$XCFRAMEWORK/Info.plist"
