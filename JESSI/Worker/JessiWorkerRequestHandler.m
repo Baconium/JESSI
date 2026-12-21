@@ -370,8 +370,8 @@ static void worker_rcon_command(NSString *dir, int port, NSString *command, void
 static int worker_run_server(NSDictionary *job) {
     if (!worker_wait_for_jit()) return 240;
     NSString *dir = job[@"dir"];
-    NSString *modsPath = [dir stringByAppendingPathComponent:@"mods"];
-    worker_log([NSString stringWithFormat:@"NetherNet iOS patch: scanning mods at %@", modsPath]);
+    NSString *modsPath = dir;
+    worker_log([NSString stringWithFormat:@"NetherNet iOS patch: scanning server directory recursively at %@", modsPath]);
     if (![JessiNetherNetJarPatcher patchModsAtPath:modsPath]) {
         worker_log(@"NetherNet iOS patch FAILED. Server startup cancelled to prevent loading the incompatible macOS binding.");
         return 239;
