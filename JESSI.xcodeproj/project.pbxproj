@@ -529,6 +529,9 @@
 			);
 			dependencies = (
 			);
+			packageProductDependencies = (
+				B1C0F700A1B2C3D4E5F60100 /* ZIPFoundation */,
+			);
 			name = JessiWorkerCore;
 			productName = JessiWorkerCore;
 			productReference = B1C0F700A1B2C3D4E5F60602 /* JessiWorkerCore.framework */;
@@ -1180,7 +1183,7 @@
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEFINES_MODULE = NO;
+				DEFINES_MODULE = YES;
 				DEVELOPMENT_TEAM = 6XKA3GY3KZ;
 				DYLIB_COMPATIBILITY_VERSION = 1;
 				DYLIB_CURRENT_VERSION = 1;
@@ -1216,7 +1219,7 @@
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEFINES_MODULE = NO;
+				DEFINES_MODULE = YES;
 				DEVELOPMENT_TEAM = 6XKA3GY3KZ;
 				DYLIB_COMPATIBILITY_VERSION = 1;
 				DYLIB_CURRENT_VERSION = 1;
