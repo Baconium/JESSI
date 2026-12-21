@@ -73,6 +73,10 @@ jobs:
         working-directory: libdatachannel-java
         run: ./gradlew --no-configuration-cache compileJava
 
+      - name: Build patched libdatachannel Java JAR
+        working-directory: libdatachannel-java
+        run: ./gradlew --no-configuration-cache jar
+
       - name: Build iOS JNI static XCFramework
         run: |
           set -o pipefail
@@ -103,6 +107,23 @@ jobs:
             __DIAGNOSE_INVALID_DEPLOYMENT_TARGET_AS_ERROR=NO \
             2>&1 | tee build/xcodebuild.log
 
+      - name: Package patched Java classes into JESSIWorker
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP_DIR="build/DerivedData/Build/Products/${CONFIGURATION}-iphoneos/${APP_NAME}.app"
+          WORKER_DIR="$APP_DIR/PlugIns/JESSIWorker.appex"
+          test -d "$WORKER_DIR"
+          PATCHED_JAR="$(find "$GITHUB_WORKSPACE/libdatachannel-java/build/libs" -maxdepth 1 -type f -name '*.jar' ! -name '*sources*' ! -name '*javadoc*' | head -n 1)"
+          test -n "$PATCHED_JAR"
+          test -s "$PATCHED_JAR"
+          cp "$PATCHED_JAR" "$WORKER_DIR/LibDataChannelJava-iOS.jar"
+          jar tf "$WORKER_DIR/LibDataChannelJava-iOS.jar" | grep -Fx 'tel/schich/libdatachannel/Platform.class'
+          jar tf "$WORKER_DIR/LibDataChannelJava-iOS.jar" | grep -Fx 'tel/schich/libdatachannel/LibDataChannel.class'
+          javap -classpath "$WORKER_DIR/LibDataChannelJava-iOS.jar" tel.schich.libdatachannel.Platform | grep -F 'isIOS'
+          javap -classpath "$WORKER_DIR/LibDataChannelJava-iOS.jar" tel.schich.libdatachannel.LibDataChannel | grep -F 'initializeNative'
+          echo "Patched Java classes packaged: $WORKER_DIR/LibDataChannelJava-iOS.jar"
+
       - name: Verify built app and JNI symbols
         shell: bash
         run: |
@@ -114,10 +135,13 @@ jobs:
           /usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$APP_DIR/Info.plist"
           APP_BINARY="$APP_DIR/$APP_NAME"
           test -f "$APP_BINARY"
+          WORKER_CORE_BINARY="$APP_DIR/PlugIns/JESSIWorker.appex/Frameworks/JessiWorkerCore.framework/JessiWorkerCore"
+          test -f "$WORKER_CORE_BINARY"
+          test -s "$APP_DIR/PlugIns/JESSIWorker.appex/LibDataChannelJava-iOS.jar"
           echo "JNI symbols in source-built XCFramework archive:"
           xcrun nm -g "JESSI/Native/LibDataChannelJava.xcframework/ios-arm64/libLibDataChannelJava.a" | grep -Ei 'JNI_OnLoad|Java_tel_schich_libdatachannel_LibDataChannel_initializeNative'
-          echo "JNI-related symbols in final JESSI executable:"
-          xcrun nm -g "$APP_BINARY" | grep -Ei 'JNI_OnLoad|Java_tel_schich_libdatachannel|jessi_libdatachannel|rtc' || true
+          echo "JNI symbols in the actual worker process framework:"
+          xcrun nm -g "$WORKER_CORE_BINARY" | grep -Ei 'JNI_OnLoad|Java_tel_schich_libdatachannel_LibDataChannel_initializeNative'
 
       - name: Verify unsigned JESSI app package
         shell: bash
