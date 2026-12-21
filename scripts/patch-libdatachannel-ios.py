@@ -202,8 +202,8 @@ endif()
     # emits LLVM bitcode wrapper objects into the static archive; Xcode 27's
     # XCFramework packager cannot classify those archive members. Keep normal
     # native arm64 Mach-O objects for the iOS static library.
-    old_ipo = "    if(ipo_supported)\\n"
-    new_ipo = '    if(ipo_supported AND NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")\\n'
+    old_ipo = "    if(ipo_supported)\n"
+    new_ipo = '    if(ipo_supported AND NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")\n'
     if old_ipo in s:
         s = s.replace(old_ipo, new_ipo, 1)
     elif new_ipo not in s:
