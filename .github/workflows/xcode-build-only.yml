@@ -151,7 +151,8 @@ jobs:
           jar tf "$JAR_PATH" | grep -Fx 'tel/schich/libdatachannel/LibDataChannel.class'
           javap -classpath "$JAR_PATH" tel.schich.libdatachannel.Platform | grep -F 'isIOS'
           javap -classpath "$JAR_PATH" -c -p tel.schich.libdatachannel.LibDataChannel | grep -F 'java/lang/System.load'
-          echo "Verified patched Java JAR: $JAR_PATH"
+          javap -classpath "$JAR_PATH" -verbose tel.schich.libdatachannel.LibDataChannel | grep -F 'Successfully loaded iOS libdatachannel native framework'
+          echo "Verified patched Java JAR and runtime load diagnostics: $JAR_PATH"
 
       - name: Build iOS JNI static XCFramework
         run: |
