@@ -102,7 +102,7 @@ jobs:
           "$CONAN_VENV/bin/conan" --version
 
           # Match Conan's Apple-Clang profile to the selected Xcode toolchain.
-          CLANG_MAJOR="$(xcrun clang --version | sed -nE 's/.*Apple clang version ([0-9]+).*/\\1/p' | head -n 1)"
+          CLANG_MAJOR="$(xcrun clang --version | awk '/Apple clang version/ { for (i=1; i<=NF; i++) if ($i == "version") { split($(i+1), v, "."); print v[1]; exit } }')"
           if [[ ! "$CLANG_MAJOR" =~ ^[0-9]+$ ]]; then
             echo "Could not detect Apple Clang major version" >&2
             exit 1
