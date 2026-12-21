@@ -6,6 +6,7 @@ on:
     branches:
       - xcode-build-only
       - ios-nethernet-abi-port
+      - ios-xcode26-matrix
 
 permissions:
   contents: read
@@ -35,6 +36,18 @@ jobs:
           - runner: xcode-27
             xcode-version: "27"
             runner-name: xcode-27-arm64
+          - runner: macos-26
+            xcode-version: "26.6"
+            runner-name: macos-26-arm64-xcode-26.6
+          - runner: macos-26
+            xcode-version: "26.5"
+            runner-name: macos-26-arm64-xcode-26.5
+          - runner: macos-26
+            xcode-version: "26.4.1"
+            runner-name: macos-26-arm64-xcode-26.4.1
+          - runner: macos-26-intel
+            xcode-version: "26.6"
+            runner-name: macos-26-intel-xcode-26.6
     runs-on: ${{ matrix.runner }}
     steps:
       - name: Checkout
