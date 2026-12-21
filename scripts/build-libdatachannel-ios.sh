@@ -100,7 +100,7 @@ if grep -E -- '(^|[[:space:]])-flto([=[:space:]]|$)' "$JNI_FLAGS"; then
   exit 1
 fi
 
-ARCHIVE="$BUILD_DIR/$FRAMEWORK_NAME"
+ARCHIVE="$BUILD_DIR/lib$FRAMEWORK_NAME.a"
 test -s "$ARCHIVE" || {
   echo "Expected static archive was not produced: $ARCHIVE" >&2
   find "$BUILD_DIR" -maxdepth 3 -name '*LibDataChannelJava*' -print >&2
