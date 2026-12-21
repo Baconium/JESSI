@@ -1692,9 +1692,6 @@ int jessi_server_main(int argc, char *argv[]) {
                 [args addObject:javaPath];
                 [args addObject:xmx];
                 [args addObject:xms];
-                [args addObject:@"-Dlibdatachannel.ios=true"];
-                NSString *libDataChannelNativeArg = jessi_libdatachannel_native_library_arg();
-                if (libDataChannelNativeArg) [args addObject:libDataChannelNativeArg];
                 [args addObjectsFromArray:jessi_server_gc_args(javaVersion, extra)];
                 if (flagNettyNoNative) [args addObject:@"-Dio.netty.transport.noNative=true"];
                 if (flagJnaNoSys) {
