@@ -38,6 +38,17 @@ replace_once(
     "        ANDROID,\n        IOS,\n        MACOS,"
 )
 replace_once(
+    "src/main/java/tel/schich/libdatachannel/Platform.java",
+    '            case MACOS: {\n                return "macos-";\n            }',
+    '            case IOS: {\n                return "ios-";\n            }\n'
+    '            case MACOS: {\n                return "macos-";\n            }'
+)
+replace_once(
+    "src/main/java/tel/schich/libdatachannel/Platform.java",
+    "            if (os == OS.MACOS) {",
+    "            if (os == OS.MACOS || os == OS.IOS) {"
+)
+replace_once(
     "src/main/java/tel/schich/libdatachannel/LibDataChannel.java",
     "        Platform.loadNativeLibrary(LIB_NAME, LibDataChannel.class);",
     "        if (Platform.isIOS()) {\n"
@@ -168,7 +179,7 @@ if "LIBDATACHANNEL_JNI_IOS" not in s:
         "$<TARGET_FILE:datachannel-java>"
         "$<TARGET_FILE:datachannel-static>"
     )
-    foreach(candidate_target IN ITEMS usrsctp juice-static OpenSSL::SSL OpenSSL::Crypto ZLIB::ZLIB)
+    foreach(candidate_target IN ITEMS usrsctp juice-static srtp2 OpenSSL::SSL OpenSSL::Crypto ZLIB::ZLIB)
         if(TARGET ${candidate_target})
             list(APPEND LIBDATACHANNEL_JAVA_IOS_ARCHIVES "$<TARGET_FILE:${candidate_target}>")
         endif()
@@ -191,25 +202,12 @@ endif()
     # emits LLVM bitcode wrapper objects into the static archive; Xcode 27's
     # XCFramework packager cannot classify those archive members. Keep normal
     # native arm64 Mach-O objects for the iOS static library.
-    old_ipo = "    if(ipo_supported):\\n"
-    new_ipo = '    if(ipo_supported AND NOT CMAKE_SYSTEM_NAME STREQUAL "iOS"):\\n'
+    old_ipo = "    if(ipo_supported)\\n"
+    new_ipo = '    if(ipo_supported AND NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")\\n'
     if old_ipo in s:
         s = s.replace(old_ipo, new_ipo, 1)
     elif new_ipo not in s:
         raise SystemExit("CMakeLists.txt: IPO/LTO condition changed")
-
-    # iOS uses the same arm64 ABI spelling as macOS for the JNI classifier.
-    s = s.replace(
-        "            case MACOS: {\\n                return \\"macos-\\";\\n            }",
-        "            case IOS: {\\n                return \\"ios-\\";\\n            }\\n"
-        "            case MACOS: {\\n                return \\"macos-\\";\\n            }",
-        1
-    )
-    s = s.replace(
-        "            if (os == OS.MACOS) {",
-        "            if (os == OS.MACOS || os == OS.IOS) {",
-        1
-    )
 
     p.write_text(s)
 
