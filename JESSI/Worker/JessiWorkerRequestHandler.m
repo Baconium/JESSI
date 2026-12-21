@@ -371,10 +371,12 @@ static int worker_run_server(NSDictionary *job) {
     if (!worker_wait_for_jit()) return 240;
     NSString *dir = job[@"dir"];
     NSString *modsPath = [dir stringByAppendingPathComponent:@"mods"];
+    worker_log([NSString stringWithFormat:@"NetherNet iOS patch: scanning mods at %@", modsPath]);
     if (![JessiNetherNetJarPatcher patchModsAtPath:modsPath]) {
-        worker_log(@"NetherNet dependency patch failed; refusing to start with the incompatible desktop binding.");
+        worker_log(@"NetherNet iOS patch FAILED. Server startup cancelled to prevent loading the incompatible macOS binding.");
         return 239;
     }
+    worker_log(@"NetherNet iOS patch completed. Starting NeoForge with the patched nested Java binding.");
     int rconPort = [job[@"rconPort"] intValue] ?: 25575;
     g_releasePortsOnHostClose = rconPort;
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
