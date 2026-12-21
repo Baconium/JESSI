@@ -135,7 +135,7 @@ jobs:
           /usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$APP_DIR/Info.plist"
           APP_BINARY="$APP_DIR/$APP_NAME"
           test -f "$APP_BINARY"
-          WORKER_CORE_BINARY="$APP_DIR/PlugIns/JESSIWorker.appex/Frameworks/JessiWorkerCore.framework/JessiWorkerCore"
+          WORKER_CORE_BINARY="$APP_DIR/Frameworks/JessiWorkerCore.framework/JessiWorkerCore"
           test -f "$WORKER_CORE_BINARY"
           test -s "$APP_DIR/PlugIns/JESSIWorker.appex/LibDataChannelJava-iOS.jar"
           echo "JNI symbols in source-built XCFramework archive:"
