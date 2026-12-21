@@ -72,9 +72,42 @@ jobs:
       - name: Build embedded FRP client
         run: ./Tunnel/build.sh
 
-      - name: Install native build tools
+      - name: Install and verify native build tools
+        shell: bash
         run: |
-          brew install cmake conan
+          set -euo pipefail
+
+          echo "Runner: $(uname -a)"
+          echo "Architecture: $(uname -m)"
+          echo "Xcode compiler:"
+          xcrun clang --version
+
+          # GitHub macOS images normally include CMake. Avoid a full Homebrew
+          # update on every run; install only if the image is missing it.
+          if ! command -v cmake >/dev/null 2>&1; then
+            export HOMEBREW_NO_AUTO_UPDATE=1
+            export HOMEBREW_NO_INSTALL_CLEANUP=1
+            brew install cmake
+          fi
+          cmake --version
+
+          # Install Conan in an isolated virtual environment instead of
+          # relying on Homebrew's slower formula build on Intel runners.
+          CONAN_VENV="$RUNNER_TEMP/conan-venv"
+          python3 -m venv "$CONAN_VENV"
+          "$CONAN_VENV/bin/python" -m pip install --disable-pip-version-check --upgrade pip
+          "$CONAN_VENV/bin/python" -m pip install --disable-pip-version-check "conan>=2,<3"
+          echo "$CONAN_VENV/bin" >> "$GITHUB_PATH"
+          "$CONAN_VENV/bin/conan" --version
+
+          # Match Conan's Apple-Clang profile to the selected Xcode toolchain.
+          CLANG_MAJOR="$(xcrun clang --version | sed -nE 's/.*Apple clang version ([0-9]+).*/\\1/p' | head -n 1)"
+          if [[ ! "$CLANG_MAJOR" =~ ^[0-9]+$ ]]; then
+            echo "Could not detect Apple Clang major version" >&2
+            exit 1
+          fi
+          echo "CONAN_APPLE_CLANG_VERSION=$CLANG_MAJOR" >> "$GITHUB_ENV"
+          echo "Using Conan Apple-Clang version: $CLANG_MAJOR"
 
       - name: Set up Java for libdatachannel JNI generation
         uses: actions/setup-java@v4
