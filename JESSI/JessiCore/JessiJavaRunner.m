@@ -1537,15 +1537,19 @@ static int jessi_spawn_external_java_args(NSArray<NSString *> *args) {
     return code;
 }
 
-static NSString *jessi_libdatachannel_bootclasspath_arg(void) {
-    NSString *bundlePath = [[NSBundle mainBundle] bundlePath];
-    NSString *jarPath = [bundlePath stringByAppendingPathComponent:@"LibDataChannelJava-iOS.jar"];
-    if (![[NSFileManager defaultManager] fileExistsAtPath:jarPath]) {
-        NSLog(@"[JESSI] Patched libdatachannel Java bootstrap JAR not found: %@", jarPath);
+static NSString *jessi_libdatachannel_native_library_arg(void) {
+    NSString *frameworksPath = [[JessiPaths appBundle] privateFrameworksPath];
+    if (frameworksPath.length == 0) {
+        NSLog(@"[JESSI] App Frameworks directory is unavailable for libdatachannel");
         return nil;
     }
-    NSLog(@"[JESSI] Using patched libdatachannel Java bootstrap JAR: %@", jarPath);
-    return [@"-Xbootclasspath/a:" stringByAppendingString:jarPath];
+    NSString *libraryPath = [frameworksPath stringByAppendingPathComponent:@"JessiWorkerCore.framework/JessiWorkerCore"];
+    if (![[NSFileManager defaultManager] fileExistsAtPath:libraryPath]) {
+        NSLog(@"[JESSI] Embedded libdatachannel framework binary not found: %@", libraryPath);
+        return nil;
+    }
+    NSLog(@"[JESSI] JVM will load embedded libdatachannel framework: %@", libraryPath);
+    return [@"-Dlibdatachannel.ios.library=" stringByAppendingString:libraryPath];
 }
 
 int jessi_server_main(int argc, char *argv[]) {
@@ -1689,8 +1693,8 @@ int jessi_server_main(int argc, char *argv[]) {
                 [args addObject:xmx];
                 [args addObject:xms];
                 [args addObject:@"-Dlibdatachannel.ios=true"];
-                NSString *libDataChannelBootArg = jessi_libdatachannel_bootclasspath_arg();
-                if (libDataChannelBootArg) [args addObject:libDataChannelBootArg];
+                NSString *libDataChannelNativeArg = jessi_libdatachannel_native_library_arg();
+                if (libDataChannelNativeArg) [args addObject:libDataChannelNativeArg];
                 [args addObjectsFromArray:jessi_server_gc_args(javaVersion, extra)];
                 if (flagNettyNoNative) [args addObject:@"-Dio.netty.transport.noNative=true"];
                 if (flagJnaNoSys) {
@@ -1832,8 +1836,8 @@ int jessi_server_main(int argc, char *argv[]) {
             jargv[idx++] = xmx.UTF8String;
             jargv[idx++] = xms.UTF8String;
             jargv[idx++] = "-Dlibdatachannel.ios=true";
-            NSString *libDataChannelBootArg = jessi_libdatachannel_bootclasspath_arg();
-            if (libDataChannelBootArg) jargv[idx++] = libDataChannelBootArg.UTF8String;
+            NSString *libDataChannelNativeArg = jessi_libdatachannel_native_library_arg();
+            if (libDataChannelNativeArg) jargv[idx++] = libDataChannelNativeArg.UTF8String;
 
             JESSI_TXM_LOG("[JESSI] Launching JVM (iOS%ld, Java %s)\n", (long)iosMajor, javaVersionC);
 
