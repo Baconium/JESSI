@@ -704,8 +704,8 @@
 				B1C0F700A1B2C3D4E5F60418 /* mach_excUser.c in Sources */,
 				B1C0F700A1B2C3D4E5F60419 /* JessiJITCheck.m in Sources */,
 				B1C0F700A1B2C3D4E5F60611 /* JessiWorkerPayload.m in Sources */,
-			);
 				B1C0F700A1B2C3D4E5F60906 /* JessiLibDataChannelAnchor.m in Sources */,
+			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
