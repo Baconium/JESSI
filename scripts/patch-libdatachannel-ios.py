@@ -56,7 +56,7 @@ replace_once(
     "            if (nativeLibrary == null || nativeLibrary.isEmpty()) {\n"
     "                throw new UnsatisfiedLinkError(\"Missing libdatachannel.ios.library JVM property\");\n"
     "            }\n"
-    "            LOGGER.info(\"iOS detected; loading bundled libdatachannel native framework from {}\\", nativeLibrary);\n"\n    "            System.load(nativeLibrary);\n"\n    "            LOGGER.info(\"Successfully loaded iOS libdatachannel native framework from {}\\", nativeLibrary);\n"
+    "            LOGGER.info(\"iOS detected; loading bundled libdatachannel native framework from {}\", nativeLibrary);\n"\n    "            System.load(nativeLibrary);\n"\n    "            LOGGER.info(\"Successfully loaded iOS libdatachannel native framework from {}\", nativeLibrary);\n"
     "        } else {\n"
     "            Platform.loadNativeLibrary(LIB_NAME, LibDataChannel.class);\n"
     "        }"
