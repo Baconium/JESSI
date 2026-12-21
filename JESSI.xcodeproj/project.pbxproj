@@ -1191,6 +1191,8 @@
 				MARKETING_VERSION = 1.1;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
+					"-lc++",
+					"-lz",
 					"-Wl,-force_load,$(SRCROOT)/JESSI/Native/LibDataChannelJava.xcframework/ios-arm64/libLibDataChannelJava.a",
 					"-Wl,-exported_symbol,_JNI_OnLoad",
 				);
@@ -1225,6 +1227,8 @@
 				MARKETING_VERSION = 1.1;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
+					"-lc++",
+					"-lz",
 					"-Wl,-force_load,$(SRCROOT)/JESSI/Native/LibDataChannelJava.xcframework/ios-arm64/libLibDataChannelJava.a",
 					"-Wl,-exported_symbol,_JNI_OnLoad",
 				);
