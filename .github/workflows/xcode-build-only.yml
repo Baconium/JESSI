@@ -206,7 +206,8 @@ jobs:
           set -euo pipefail
           grep -F 'JessiNetherNetJarPatcher' JESSI/Worker/JessiWorkerRequestHandler.m
           grep -F 'patchModsAtPath:' JESSI/Worker/JessiWorkerRequestHandler.m
-          grep -F 'Replaced %d nested libdatachannel Java jar(s)' JESSI/JessiCore/JessiNetherNetJarPatcher.swift
+          grep -F 'Scan complete:' JESSI/JessiCore/JessiNetherNetJarPatcher.swift
+          grep -F 'byte verification failed' JESSI/JessiCore/JessiNetherNetJarPatcher.swift
           test -s "build/DerivedData/Build/Products/${CONFIGURATION}-iphoneos/${APP_NAME}.app/Frameworks/JessiWorkerCore.framework/JessiWorkerCore"
           echo "Runtime nested-JAR patcher is compiled into JessiWorkerCore."
 
