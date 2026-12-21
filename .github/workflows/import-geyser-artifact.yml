@@ -1,0 +1,35 @@
+name: Import Geyser JAR as artifact
+
+on:
+  workflow_dispatch:
+    inputs:
+      dropbox_url:
+        description: "Dropbox shared link with dl=1"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download JAR from Dropbox
+        env:
+          DROPBOX_URL: ${{ inputs.dropbox_url }}
+        run: |
+          set -euo pipefail
+          mkdir -p incoming
+          curl --fail --location --retry 3 --retry-delay 2 "$DROPBOX_URL" -o "incoming/Geyser-NeoForge-2.jar"
+          test -s "incoming/Geyser-NeoForge-2.jar"
+          file "incoming/Geyser-NeoForge-2.jar"
+          unzip -t "incoming/Geyser-NeoForge-2.jar" >/dev/null
+      - name: Upload JAR as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: geyser-neoforge-jar
+          path: incoming/Geyser-NeoForge-2.jar
+          if-no-files-found: error
+          retention-days: 7
