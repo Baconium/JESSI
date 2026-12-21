@@ -1,10 +1,9 @@
 /*
  * Link anchor for the iOS libdatachannel JNI static archive.
  *
- * The iOS archive is designed for static linking. Referencing JNI_OnLoad
- * keeps the archive's JNI bootstrap object in the JESSI executable. The
- * Java-side LibDataChannel.initializeNative() entry point then initializes
- * the native module against the active JVM.
+ * The iOS archive is force-loaded into JessiWorkerCore.framework.
+ * The worker JVM loads that framework binary with System.load(), which
+ * invokes JNI_OnLoad through the normal JVM native-library lifecycle.
  */
 typedef struct JavaVM_ JavaVM;
 typedef int jint;
