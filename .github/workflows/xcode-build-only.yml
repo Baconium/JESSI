@@ -22,7 +22,20 @@ env:
 
 jobs:
   build:
-    runs-on: xcode-27
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            xcode-version: "26.3"
+            runner-name: macos-15-arm64
+          - runner: macos-15-intel
+            xcode-version: "26.3"
+            runner-name: macos-15-intel
+          - runner: xcode-27
+            xcode-version: "27"
+            runner-name: xcode-27-arm64
+    runs-on: ${{ matrix.runner }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -32,7 +45,7 @@ jobs:
       - name: Select Xcode
         uses: maxim-lobanov/setup-xcode@v1
         with:
-          xcode-version: "27"
+          xcode-version: ${{ matrix.xcode-version }}
 
       - name: Verify Xcode
         run: xcodebuild -version
