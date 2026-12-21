@@ -52,21 +52,19 @@ replace_once(
     "src/main/java/tel/schich/libdatachannel/LibDataChannel.java",
     "        Platform.loadNativeLibrary(LIB_NAME, LibDataChannel.class);",
     "        if (Platform.isIOS()) {\n"
-    "            initializeNative();\n"
+    "            String nativeLibrary = System.getProperty(\"libdatachannel.ios.library\");\n"
+    "            if (nativeLibrary == null || nativeLibrary.isEmpty()) {\n"
+    "                throw new UnsatisfiedLinkError(\"Missing libdatachannel.ios.library JVM property\");\n"
+    "            }\n"
+    "            System.load(nativeLibrary);\n"
     "        } else {\n"
     "            Platform.loadNativeLibrary(LIB_NAME, LibDataChannel.class);\n"
     "        }"
 )
-replace_once(
-    "src/main/java/tel/schich/libdatachannel/LibDataChannel.java",
-    "    private static native void freeMemory(long pointer);",
-    "    private static native void initializeNative();\n"
-    "    private static native void freeMemory(long pointer);"
-)
 
 p = root / "jni/src/init.cpp"
 s = p.read_text()
-if "Java_tel_schich_libdatachannel_LibDataChannel_initializeNative" not in s:
+if "static jint initialize_jni(JavaVM* jvm)" not in s:
     old = """static JavaVM* global_JVM;
 static pthread_key_t thread_key;
 static std::atomic<bool> jvm_unloading(false);"""
@@ -128,24 +126,6 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* jvm, void* reserved) {
     return initialize_jni(jvm);
 }
 
-extern "C" JNIEXPORT void JNICALL Java_tel_schich_libdatachannel_LibDataChannel_initializeNative(
-        JNIEnv* env, jclass clazz) {
-    (void)clazz;
-    JavaVM* jvm = nullptr;
-    if (env->GetJavaVM(&jvm) != JNI_OK || jvm == nullptr) {
-        jclass exception_class = env->FindClass("java/lang/IllegalStateException");
-        if (exception_class != nullptr) {
-            env->ThrowNew(exception_class, "Unable to resolve JavaVM for libdatachannel initialization");
-        }
-        return;
-    }
-    if (initialize_jni(jvm) != JNI_VERSION && !env->ExceptionCheck()) {
-        jclass exception_class = env->FindClass("java/lang/IllegalStateException");
-        if (exception_class != nullptr) {
-            env->ThrowNew(exception_class, "Unable to initialize libdatachannel JNI bridge");
-        }
-    }
-}
 """
     s = s[:start] + replacement + s[end:]
     s = s.replace("    JNIEnv* env = get_jni_env();\n    module_OnUnload(env);", "    JNIEnv* env = get_jni_env_from_jvm(jvm);\n    module_OnUnload(env);")
