@@ -97,8 +97,11 @@ test -s "$ARCHIVE" || {
 echo "Inspecting generated iOS static library"
 file "$ARCHIVE"
 xxd -l 16 "$ARCHIVE"
-xcrun lipo -info "$ARCHIVE"
-ar -t "$ARCHIVE" | head -20
+xcrun ar -t "$ARCHIVE" | head -20
+# Xcode 27.1 lipo crashes (SIGSEGV) when inspecting this valid archive because
+# it contains LLVM bitcode members. Validate the requested arm64 slice with nm;
+# create-xcframework performs the authoritative platform/architecture check.
+xcrun nm -arch arm64 -g "$ARCHIVE" >/dev/null
 
 HEADERS="$OUTPUT/$FRAMEWORK_NAME-headers"
 rm -rf "$HEADERS"
