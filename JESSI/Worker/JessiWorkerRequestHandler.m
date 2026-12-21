@@ -11,6 +11,7 @@
 
 #import "../JessiCore/JessiPaths.h"
 #import "../JessiCore/fishhook.h"
+#import <JessiWorkerCore/JessiWorkerCore-Swift.h>
 #import "../SwiftUI/JessiJITCheck.h"
 
 int jessi_server_main(int argc, char *argv[]);
@@ -369,6 +370,11 @@ static void worker_rcon_command(NSString *dir, int port, NSString *command, void
 static int worker_run_server(NSDictionary *job) {
     if (!worker_wait_for_jit()) return 240;
     NSString *dir = job[@"dir"];
+    NSString *modsPath = [dir stringByAppendingPathComponent:@"mods"];
+    if (![JessiNetherNetJarPatcher patchModsAtPath:modsPath]) {
+        worker_log(@"NetherNet dependency patch failed; refusing to start with the incompatible desktop binding.");
+        return 239;
+    }
     int rconPort = [job[@"rconPort"] intValue] ?: 25575;
     g_releasePortsOnHostClose = rconPort;
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
