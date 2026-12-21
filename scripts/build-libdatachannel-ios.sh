@@ -87,33 +87,33 @@ cmake -S "$SOURCE/jni" -B "$BUILD_DIR" \
 
 cmake --build "$BUILD_DIR" --target datachannel-java-ios-archive --parallel "${JOBS:-$(sysctl -n hw.ncpu)}"
 
-FRAMEWORK_DIR="$OUTPUT/$FRAMEWORK_NAME.framework"
-rm -rf "$FRAMEWORK_DIR"
-mkdir -p "$FRAMEWORK_DIR/Headers"
-cp "$BUILD_DIR/$FRAMEWORK_NAME" "$FRAMEWORK_DIR/$FRAMEWORK_NAME"
-cat > "$FRAMEWORK_DIR/Info.plist" <<EOF
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-  <key>CFBundleDevelopmentRegion</key><string>en</string>
-  <key>CFBundleExecutable</key><string>$FRAMEWORK_NAME</string>
-  <key>CFBundleIdentifier</key><string>tel.schich.libdatachannel.$FRAMEWORK_NAME</string>
-  <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
-  <key>CFBundleName</key><string>$FRAMEWORK_NAME</string>
-  <key>CFBundlePackageType</key><string>FMWK</string>
-  <key>CFBundleShortVersionString</key><string>$PROJECT_VERSION</string>
-  <key>CFBundleVersion</key><string>$PROJECT_VERSION</string>
-  <key>MinimumOSVersion</key><string>$MIN_IOS_VERSION</string>
-</dict>
-</plist>
-EOF
+ARCHIVE="$BUILD_DIR/$FRAMEWORK_NAME"
+test -s "$ARCHIVE" || {
+  echo "Expected static archive was not produced: $ARCHIVE" >&2
+  find "$BUILD_DIR" -maxdepth 3 -name '*LibDataChannelJava*' -print >&2
+  exit 1
+}
+
+echo "Inspecting generated iOS static library"
+file "$ARCHIVE"
+xxd -l 16 "$ARCHIVE"
+xcrun lipo -info "$ARCHIVE"
+ar -t "$ARCHIVE" | head -20
+
+HEADERS="$OUTPUT/$FRAMEWORK_NAME-headers"
+rm -rf "$HEADERS"
+mkdir -p "$HEADERS"
+# The application links this archive for its JNI registration symbols and
+# does not include libdatachannel headers from Objective-C/Swift sources.
+# Keep a real headers directory for create-xcframework's library variant.
 
 XCFRAMEWORK="$OUTPUT/$FRAMEWORK_NAME.xcframework"
 rm -rf "$XCFRAMEWORK"
-xcodebuild -create-xcframework -framework "$FRAMEWORK_DIR" -output "$XCFRAMEWORK"
+xcodebuild -create-xcframework \
+  -library "$ARCHIVE" \
+  -headers "$HEADERS" \
+  -output "$XCFRAMEWORK"
 
-ARCHIVE="$FRAMEWORK_DIR/$FRAMEWORK_NAME"
 xcrun nm -g "$ARCHIVE" | grep -E '_JNI_OnLoad|_Java_tel_schich_libdatachannel_LibDataChannel_initializeNative'
 test -f "$XCFRAMEWORK/Info.plist"
 echo "Built iOS JNI XCFramework: $XCFRAMEWORK"
