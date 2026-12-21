@@ -179,15 +179,17 @@ if "LIBDATACHANNEL_JNI_IOS" not in s:
         "$<TARGET_FILE:datachannel-java>"
         "$<TARGET_FILE:datachannel-static>"
     )
+    set(LIBDATACHANNEL_JAVA_IOS_DEPENDENCY_TARGETS datachannel-java datachannel-static)
     foreach(candidate_target IN ITEMS usrsctp juice-static srtp2 OpenSSL::SSL OpenSSL::Crypto ZLIB::ZLIB)
         if(TARGET ${candidate_target})
             list(APPEND LIBDATACHANNEL_JAVA_IOS_ARCHIVES "$<TARGET_FILE:${candidate_target}>")
+            list(APPEND LIBDATACHANNEL_JAVA_IOS_DEPENDENCY_TARGETS ${candidate_target})
         endif()
     endforeach()
     add_custom_command(
         OUTPUT "${LIBDATACHANNEL_JAVA_IOS_ARCHIVE}"
         COMMAND xcrun libtool -static -o "${LIBDATACHANNEL_JAVA_IOS_ARCHIVE}" ${LIBDATACHANNEL_JAVA_IOS_ARCHIVES}
-        DEPENDS datachannel-java datachannel-static
+        DEPENDS ${LIBDATACHANNEL_JAVA_IOS_DEPENDENCY_TARGETS}
         VERBATIM
     )
     add_custom_target(datachannel-java-ios-archive ALL
