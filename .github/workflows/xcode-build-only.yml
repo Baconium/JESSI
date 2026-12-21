@@ -11,6 +11,10 @@ permissions:
   contents: read
   actions: read
 
+concurrency:
+  group: xcode-build-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
   SCHEME: JESSI
   CONFIGURATION: Release
