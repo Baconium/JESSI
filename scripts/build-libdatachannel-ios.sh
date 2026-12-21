@@ -108,35 +108,15 @@ test -s "$ARCHIVE" || {
 }
 
 # OpenSSL is a Conan-built static dependency of libdatachannel. The
-# upstream CMake target links it transitively, but the custom iOS archive
-# assembly above only collects selected native targets and can omit imported
-# Conan component archives. Bundle the exact iOS archives explicitly so the
-# final app does not depend on a host/dynamic OpenSSL installation.
-OPENSSL_SSL_COUNT="$(find "$CONAN_HOME/p" -type f -path '*/lib/libssl.a' | wc -l | tr -d ' ')"
-OPENSSL_CRYPTO_COUNT="$(find "$CONAN_HOME/p" -type f -path '*/lib/libcrypto.a' | wc -l | tr -d ' ')"
-if [ "$OPENSSL_SSL_COUNT" != "1" ] || [ "$OPENSSL_CRYPTO_COUNT" != "1" ]; then
-  echo "Expected exactly one Conan iOS libssl.a and libcrypto.a (found SSL=$OPENSSL_SSL_COUNT, Crypto=$OPENSSL_CRYPTO_COUNT)" >&2
-  find "$CONAN_HOME/p" -type f \\( -name 'libssl.a' -o -name 'libcrypto.a' \\) -print >&2
-  exit 1
-fi
-OPENSSL_SSL_ARCHIVE="$(find "$CONAN_HOME/p" -type f -path '*/lib/libssl.a' -print -quit)"
-OPENSSL_CRYPTO_ARCHIVE="$(find "$CONAN_HOME/p" -type f -path '*/lib/libcrypto.a' -print -quit)"
-test -s "$OPENSSL_SSL_ARCHIVE"
-test -s "$OPENSSL_CRYPTO_ARCHIVE"
-echo "Bundling Conan OpenSSL archives:"
-file "$OPENSSL_SSL_ARCHIVE" "$OPENSSL_CRYPTO_ARCHIVE"
-MERGED_ARCHIVE="$BUILD_DIR/libLibDataChannelJava-with-openssl.a"
-xcrun libtool -static -o "$MERGED_ARCHIVE" "$ARCHIVE" "$OPENSSL_SSL_ARCHIVE" "$OPENSSL_CRYPTO_ARCHIVE"
-mv "$MERGED_ARCHIVE" "$ARCHIVE"
-
-# OpenSSL is a Conan-built static dependency of libdatachannel. The
 # custom archive assembly can omit imported Conan component archives, so
 # bundle the exact iOS static libraries explicitly.
 OPENSSL_SSL_COUNT="$(find "$CONAN_HOME/p" -type f -path '*/lib/libssl.a' | wc -l | tr -d ' ')"
 OPENSSL_CRYPTO_COUNT="$(find "$CONAN_HOME/p" -type f -path '*/lib/libcrypto.a' | wc -l | tr -d ' ')"
 if [ "$OPENSSL_SSL_COUNT" != "1" ] || [ "$OPENSSL_CRYPTO_COUNT" != "1" ]; then
   echo "Expected exactly one Conan iOS libssl.a and libcrypto.a (found SSL=$OPENSSL_SSL_COUNT, Crypto=$OPENSSL_CRYPTO_COUNT)" >&2
-  find "$CONAN_HOME/p" -type f \\( -name 'libssl.a' -o -name 'libcrypto.a' \\) -print >&2
+  echo "Located OpenSSL archives:" >&2
+  find "$CONAN_HOME/p" -type f -name 'libssl.a' -print >&2
+  find "$CONAN_HOME/p" -type f -name 'libcrypto.a' -print >&2
   exit 1
 fi
 OPENSSL_SSL_ARCHIVE="$(find "$CONAN_HOME/p" -type f -path '*/lib/libssl.a' -print -quit)"
