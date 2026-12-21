@@ -10,8 +10,9 @@ typedef struct JavaVM_ JavaVM;
 typedef int jint;
 
 extern jint JNI_OnLoad(JavaVM *vm, void *reserved);
+typedef jint (*JessiJNIOnLoadFunction)(JavaVM *vm, void *reserved);
 
 __attribute__((used, visibility("default")))
-void *jessi_libdatachannel_jni_link_anchor(void) {
-    return (void *)&JNI_OnLoad;
+JessiJNIOnLoadFunction jessi_libdatachannel_jni_link_anchor(void) {
+    return &JNI_OnLoad;
 }
