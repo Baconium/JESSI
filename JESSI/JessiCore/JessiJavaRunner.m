@@ -38,6 +38,12 @@
 #import <sys/ucontext.h>
 #import <sys/wait.h>
 #import <TargetConditionals.h>
+#if __has_include(<os/proc.h>)
+#import <os/proc.h>
+#define JESSI_HAS_OS_PROC_AVAILABLE_MEMORY 1
+#else
+#define JESSI_HAS_OS_PROC_AVAILABLE_MEMORY 0
+#endif
 #if __has_include(<sys/fcntl.h>)
 #import <sys/fcntl.h>
 #endif
@@ -1502,18 +1508,25 @@ static void jessi_log_process_memory(const char *phase) {
     if (result == KERN_SUCCESS) {
         const unsigned long long mib = 1024ULL * 1024ULL;
         fprintf(stderr,
-                "[JESSI Memory] phase=%s phys_footprint=%llu MiB resident_size=%llu MiB internal=%llu MiB external=%llu MiB\n",
+                "[JESSI Memory] phase=%s phys_footprint=%llu MiB resident_size=%llu MiB internal=%llu MiB external=%llu MiB",
                 phase ? phase : "runtime",
                 (unsigned long long)(vmInfo.phys_footprint / mib),
                 (unsigned long long)(vmInfo.resident_size / mib),
                 (unsigned long long)(vmInfo.internal / mib),
                 (unsigned long long)(vmInfo.external / mib));
+#if JESSI_HAS_OS_PROC_AVAILABLE_MEMORY
+        fprintf(stderr, " available_to_process=%llu MiB",
+                (unsigned long long)(os_proc_available_memory() / mib));
+#endif
+        fputc('\\n', stderr);
     } else {
         fprintf(stderr, "[JESSI Memory] phase=%s task_info failed: kern_return=%d\n",
                 phase ? phase : "runtime", result);
     }
     fflush(stderr);
 }
+
+static dispatch_source_t jessi_memory_pressure_source = nil;
 
 static dispatch_source_t jessi_start_memory_watchdog(void) {
     dispatch_source_t timer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0,
@@ -1531,6 +1544,23 @@ static dispatch_source_t jessi_start_memory_watchdog(void) {
         jessi_log_process_memory("runtime");
     });
     dispatch_resume(timer);
+
+    dispatch_source_t pressure = dispatch_source_create(
+        DISPATCH_SOURCE_TYPE_MEMORYPRESSURE, 0,
+        DISPATCH_MEMORYPRESSURE_WARN | DISPATCH_MEMORYPRESSURE_CRITICAL,
+        dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0));
+    if (pressure) {
+        dispatch_source_set_event_handler(pressure, ^{
+            unsigned long level = dispatch_source_get_data(pressure);
+            const char *label = (level & DISPATCH_MEMORYPRESSURE_CRITICAL) ? "CRITICAL" : "WARN";
+            fprintf(stderr, "[JESSI Memory] iOS memory-pressure event: %s\\n", label);
+            jessi_log_process_memory("memory-pressure");
+        });
+        dispatch_resume(pressure);
+        jessi_memory_pressure_source = pressure;
+    } else {
+        fprintf(stderr, "[JESSI Memory] Failed to create memory-pressure source\\n");
+    }
     return timer;
 }
 
@@ -1911,6 +1941,7 @@ int jessi_server_main(int argc, char *argv[]) {
             // the platform as unsupported so Minecraft's guarded SystemReport probe skips
             // the native call rather than attempting to dlopen a macOS binary.
             jargv[idx++] = "-Dos.name=iOS";
+            jargv[idx++] = "-Djna.nosys=true";
             jargv[idx++] = "-Djna.nounpack=true";
             jargv[idx++] = "-Dlibdatachannel.ios=true";
             // Bedrock 26.60+ uses NetherNet. Ignore stale Geyser configs that still
@@ -1920,10 +1951,10 @@ int jessi_server_main(int argc, char *argv[]) {
             // Conservative iOS server profile. Keep native/JNI headroom for Geyser,
             // Netty and the bundled libdatachannel framework.
             jargv[idx++] = "-XX:MaxMetaspaceSize=256m";
-            jargv[idx++] = "-XX:ReservedCodeCacheSize=96m";
+            jargv[idx++] = "-XX:ReservedCodeCacheSize=64m";
             jargv[idx++] = "-XX:MaxDirectMemorySize=256m";
-            jargv[idx++] = "-XX:ActiveProcessorCount=4";
-            jargv[idx++] = "-Xss768k";
+            jargv[idx++] = "-XX:ActiveProcessorCount=2";
+            jargv[idx++] = "-Xss512k";
             jargv[idx++] = "-XX:+ExitOnOutOfMemoryError";
             NSString *libDataChannelBootArg = jessi_libdatachannel_bootclasspath_arg();
             NSString *libDataChannelNativeArg = jessi_libdatachannel_native_library_arg();
@@ -2047,6 +2078,10 @@ int jessi_server_main(int argc, char *argv[]) {
             (void)jessi_run_with_hw_breakpoints(jessi_jli_launch_trampoline, &launchCtx);
             jessi_log_process_memory("post-JLI");
             if (memoryWatchdog) dispatch_source_cancel(memoryWatchdog);
+            if (jessi_memory_pressure_source) {
+                dispatch_source_cancel(jessi_memory_pressure_source);
+                jessi_memory_pressure_source = nil;
+            }
             JESSI_TXM_LOG("[JESSI] JLI_Launch returned %d\n", (int)launchCtx.result);
             jessi_free_argv(ownedJargv, jargc);
             int exitCode = (int)launchCtx.result;
