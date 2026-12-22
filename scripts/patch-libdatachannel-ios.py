@@ -3,6 +3,28 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[1] / "libdatachannel-java"
 
+# The published arch-detect JAR embedded by this Geyser build is malformed:
+# it duplicates the base binding JAR and omits LibDataChannelArchDetect.class.
+# Compile the upstream class into the patched root binding so the existing
+# runtime nested-JAR replacement also supplies the missing class.
+arch_detect_source = root / "src/main/java/tel/schich/libdatachannel/LibDataChannelArchDetect.java"
+arch_detect_source.parent.mkdir(parents=True, exist_ok=True)
+arch_detect_contents = """package tel.schich.libdatachannel;
+
+public abstract class LibDataChannelArchDetect {
+    private LibDataChannelArchDetect() {}
+
+    public static void initialize() {
+        System.setProperty(Platform.classPathPropertyNameForLibrary(LibDataChannel.LIB_NAME),
+                "/" + Platform.detectArch() + "/native/" + Platform.libraryFilename(LibDataChannel.LIB_NAME));
+        LibDataChannel.initialize();
+    }
+}
+"""
+if arch_detect_source.exists() and arch_detect_source.read_text() != arch_detect_contents:
+    raise SystemExit(f"Refusing to overwrite unexpected source: {arch_detect_source}")
+arch_detect_source.write_text(arch_detect_contents)
+
 def replace_once(path, old, new):
     p = root / path
     s = p.read_text()
