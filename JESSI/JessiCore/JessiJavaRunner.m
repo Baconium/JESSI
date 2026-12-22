@@ -1817,24 +1817,21 @@ int jessi_server_main(int argc, char *argv[]) {
 
             NSInteger iosMajor = [NSProcessInfo processInfo].operatingSystemVersion.majorVersion;
 
+            // iOS applies a process-wide memory limit. Keep Java heap conservative
+            // because the JVM, Geyser, Netty, JNI and native frameworks share that budget.
             NSInteger heapMB = 768;
             @try {
-                heapMB = [[NSUserDefaults standardUserDefaults] integerForKey:@"jessi.maxHeapMB"]; 
-                if (heapMB <= 0) heapMB = 768;
+                NSInteger configuredHeap = [[NSUserDefaults standardUserDefaults] integerForKey:@"jessi.maxHeapMB"];
+                if (configuredHeap > 0) heapMB = configuredHeap;
             } @catch (__unused NSException *e) {
                 heapMB = 768;
             }
-
-            
-            NSInteger initialHeapMB = MIN(heapMB, 256);
-            @try {
-                NSInteger configuredInitial = [[NSUserDefaults standardUserDefaults] integerForKey:@"jessi.initialHeapMB"];
-                if (configuredInitial > 0) initialHeapMB = configuredInitial;
-            } @catch (__unused NSException *e) {
-                
+            if (!jessi_is_running_on_macos()) {
+                heapMB = MIN(1024, MAX(512, heapMB));
             }
-            if (initialHeapMB <= 0) initialHeapMB = MIN(heapMB, 256);
-            if (initialHeapMB > heapMB) initialHeapMB = heapMB;
+
+            // A small initial heap avoids committing a large heap at server startup.
+            NSInteger initialHeapMB = MIN(heapMB, 128);
 
             NSString *xmx = [NSString stringWithFormat:@"-Xmx%ldM", (long)heapMB];
             NSString *xms = [NSString stringWithFormat:@"-Xms%ldM", (long)initialHeapMB];
@@ -1873,10 +1870,13 @@ int jessi_server_main(int argc, char *argv[]) {
             // collection. Its macOS/JNA native probe may fail on iOS, but Minecraft catches
             // those optional SystemReport failures; pretending to be an unknown OS is worse.
             jargv[idx++] = "-Dlibdatachannel.ios=true";
-            // Bound major non-heap pools to leave room for JNI, Netty and iOS overhead.
-            jargv[idx++] = "-XX:MaxMetaspaceSize=384m";
-            jargv[idx++] = "-XX:ReservedCodeCacheSize=128m";
-            jargv[idx++] = "-XX:MaxDirectMemorySize=256m";
+            // Conservative iOS server profile. Keep native/JNI headroom for Geyser,
+            // Netty and the bundled libdatachannel framework.
+            jargv[idx++] = "-XX:MaxMetaspaceSize=256m";
+            jargv[idx++] = "-XX:ReservedCodeCacheSize=64m";
+            jargv[idx++] = "-XX:MaxDirectMemorySize=128m";
+            jargv[idx++] = "-XX:ActiveProcessorCount=2";
+            jargv[idx++] = "-Xss512k";
             jargv[idx++] = "-XX:+ExitOnOutOfMemoryError";
             NSString *libDataChannelBootArg = jessi_libdatachannel_bootclasspath_arg();
             NSString *libDataChannelNativeArg = jessi_libdatachannel_native_library_arg();
