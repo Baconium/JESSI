@@ -1516,8 +1516,9 @@ static void jessi_log_process_memory(const char *phase) {
                 (unsigned long long)(vmInfo.external / mib));
 #if JESSI_HAS_OS_PROC_AVAILABLE_MEMORY
         size_t availableBytes = os_proc_available_memory();
-        const char *headroom = availableBytes < (128ULL * mib) ? "CRITICAL" :
-                               (availableBytes < (256ULL * mib) ? "LOW" : "OK");
+        const char *headroom = availableBytes == 0 ? "UNKNOWN_OR_EXHAUSTED" :
+                               (availableBytes < (128ULL * mib) ? "CRITICAL" :
+                               (availableBytes < (256ULL * mib) ? "LOW" : "OK"));
         fprintf(stderr, " available_to_process=%llu MiB headroom=%s",
                 (unsigned long long)(availableBytes / mib), headroom);
 #endif
