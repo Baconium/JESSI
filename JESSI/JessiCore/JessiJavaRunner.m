@@ -1856,6 +1856,17 @@ int jessi_server_main(int argc, char *argv[]) {
             unsigned long long physicalRAMMB = (unsigned long long)([NSProcessInfo processInfo].physicalMemory / (1024ULL * 1024ULL));
             fprintf(stderr, "[JESSI Memory] iOS physical RAM=%llu MiB; Java heap Xmx=%ld MiB, Xms=%ld MiB. JVM/JNI/native allocations are additional.\n",
                     physicalRAMMB, (long)heapMB, (long)initialHeapMB);
+            task_vm_info_data_t vmInfo = {0};
+            mach_msg_type_number_t vmInfoCount = TASK_VM_INFO_COUNT;
+            kern_return_t vmInfoResult = task_info(mach_task_self(), TASK_VM_INFO,
+                                                   (task_info_t)&vmInfo, &vmInfoCount);
+            if (vmInfoResult == KERN_SUCCESS) {
+                fprintf(stderr, "[JESSI Memory] pre-JVM phys_footprint=%llu MiB, resident_size=%llu MiB.\n",
+                        (unsigned long long)(vmInfo.phys_footprint / (1024ULL * 1024ULL)),
+                        (unsigned long long)(vmInfo.resident_size / (1024ULL * 1024ULL)));
+            } else {
+                fprintf(stderr, "[JESSI Memory] task_info(TASK_VM_INFO) failed: kern_return=%d.\n", vmInfoResult);
+            }
 
             // Keep the bundled JVM's macOS-compatible os.name. OSHI 6.9.0 does not
             // recognize "iOS" and throws UnsupportedOperationException during crash-report
@@ -1866,6 +1877,7 @@ int jessi_server_main(int argc, char *argv[]) {
             jargv[idx++] = "-XX:MaxMetaspaceSize=384m";
             jargv[idx++] = "-XX:ReservedCodeCacheSize=128m";
             jargv[idx++] = "-XX:MaxDirectMemorySize=256m";
+            jargv[idx++] = "-XX:+ExitOnOutOfMemoryError";
             NSString *libDataChannelBootArg = jessi_libdatachannel_bootclasspath_arg();
             NSString *libDataChannelNativeArg = jessi_libdatachannel_native_library_arg();
             if (!jessi_is_running_on_macos() && (!libDataChannelBootArg || !libDataChannelNativeArg)) {
