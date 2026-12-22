@@ -370,7 +370,7 @@ final class SettingsModel: ObservableObject {
         let d = UserDefaults.standard
         let hasUserHeap = d.object(forKey: "jessi.maxHeapMB") != nil
         let desiredDefault = isIOSDevice
-            ? min(768, max(512, (heapMaxMB * 3 / 4 / 64) * 64))
+            ? min(1024, max(512, (heapMaxMB * 2 / 3 / 64) * 64))
             : max(128, (heapMaxMB / 2 / 64) * 64)
         if hasUserHeap {
             let safeSavedHeap = min(heapMaxMB, max(128, s.maxHeapMB))
@@ -478,7 +478,7 @@ final class SettingsModel: ObservableObject {
         if heapMB < 513 { return "Low — the server will be highly unstable with this little ram" }
         if heapMB > heapMaxMB { return "Too high — this exceeds the safe heap limit for this platform." }
         if !ProcessInfo.processInfo.isMacCatalystApp {
-            return "iOS server profile: 512-1024 MB heap. JVM, Geyser, Netty and native libraries also use memory outside this allocation."
+            return "iOS server profile: up to 2048 MB heap. JVM, Geyser, Netty and native libraries also use memory outside this allocation; monitor total process memory."
         }
         return "Recommended: approximately half of your device's total RAM. The JVM and native libraries use additional memory outside this allocation."
     }
