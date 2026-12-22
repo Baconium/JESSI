@@ -172,11 +172,11 @@ static NSString *const kJessiDisableSeparateJVMProcessOnTrollStore = @"jessi.jvm
     }
     
     NSInteger mb = [d integerForKey:kJessiMaxHeapMB];
-    NSInteger configuredHeap = (mb > 0) ? mb : 768;
+    NSInteger configuredHeap = (mb > 0) ? mb : 1024;
     // iOS memory limits apply to the whole process, not just the Java heap.
     // Keep persisted settings within a conservative ceiling even before SettingsView loads.
     if (![NSProcessInfo processInfo].isMacCatalystApp) {
-        configuredHeap = MIN(1024, MAX(512, configuredHeap));
+        configuredHeap = MIN(2048, MAX(512, configuredHeap));
         if (mb > 0 && configuredHeap != mb) {
             [d setInteger:configuredHeap forKey:kJessiMaxHeapMB];
         }
