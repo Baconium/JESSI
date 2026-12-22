@@ -353,7 +353,10 @@ final class SettingsModel: ObservableObject {
         let os = ProcessInfo.processInfo.operatingSystemVersion
         
         let totalMB = Int(ProcessInfo.processInfo.physicalMemory / (1024 * 1024))
-        heapMaxMB = max(128, totalMB)
+        let isIOSDevice = !ProcessInfo.processInfo.isMacCatalystApp
+        // iOS process memory limits include the JVM, JNI, Netty and the app itself.
+        // Do not expose the device's full physical RAM as a safe Java heap limit.
+        heapMaxMB = isIOSDevice ? min(2048, max(128, totalMB / 2)) : max(128, totalMB)
         
         if os.patchVersion>0 {
             iOSVersionString = "\(os.majorVersion).\(os.minorVersion).\(os.patchVersion)"
@@ -361,19 +364,22 @@ final class SettingsModel: ObservableObject {
             iOSVersionString = "\(os.majorVersion).\(os.minorVersion)"
         }
 
-        if ProcessInfo.processInfo.physicalMemory / (1024 * 1024) > heapMaxMB {
-            heapMaxMB = Int(ProcessInfo.processInfo.physicalMemory / (1024 * 1024))
-        }
-
         availableJavaVersions = JessiSettings.availableJavaVersions()
         javaVersion = s.javaVersion
 
         let d = UserDefaults.standard
         let hasUserHeap = d.object(forKey: "jessi.maxHeapMB") != nil
-        let desiredDefault = max(128, (heapMaxMB / 2 / 64) * 64)
+        let desiredDefault = isIOSDevice
+            ? min(1536, max(128, (heapMaxMB * 3 / 4 / 64) * 64))
+            : max(128, (heapMaxMB / 2 / 64) * 64)
         if hasUserHeap {
-            heapMB = s.maxHeapMB
-            heapText = String(s.maxHeapMB)
+            let safeSavedHeap = min(heapMaxMB, max(128, s.maxHeapMB))
+            if safeSavedHeap != s.maxHeapMB {
+                applyAndSaveHeap(safeSavedHeap)
+            } else {
+                heapMB = safeSavedHeap
+                heapText = String(safeSavedHeap)
+            }
         } else {
             applyAndSaveHeap(desiredDefault)
         }
@@ -454,11 +460,13 @@ final class SettingsModel: ObservableObject {
             return
         }
 
-        heapMB = parsed
-        heapText = String(parsed)
+        let clamped = max(128, min(heapMaxMB, parsed))
+        let snapped = (clamped / 64) * 64
+        heapMB = snapped
+        heapText = String(snapped)
 
         let s = JessiSettings.shared()
-        s.maxHeapMB = parsed
+        s.maxHeapMB = snapped
         s.save()
     }
 
@@ -468,8 +476,11 @@ final class SettingsModel: ObservableObject {
 
     var heapDescription: String {
         if heapMB < 513 { return "Low — the server will be highly unstable with this little ram" }
-        if heapMB > Int(Double(ProcessInfo.processInfo.physicalMemory) * 0.8 / (1024 * 1024)) { return "High — JESSI may crash!" }
-        return "Recommended: approximately half of your device's total ram. if you exceed the amount of ram your device has available, JESSI will crash!"
+        if heapMB > heapMaxMB { return "Too high — this exceeds the safe heap limit for this platform." }
+        if !ProcessInfo.processInfo.isMacCatalystApp {
+            return "iOS recommendation: up to 1.5 GB. The JVM, native networking libraries and JESSI also use memory outside this allocation."
+        }
+        return "Recommended: approximately half of your device's total RAM. The JVM and native libraries use additional memory outside this allocation."
     }
 
     func refreshJITStatus() {
