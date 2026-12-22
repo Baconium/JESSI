@@ -13,7 +13,8 @@ public final class JessiNetherNetJarPatcher: NSObject {
         guard let replacementData = try? Data(contentsOf: patchedJarURL),
               let patchedJar = Archive(url: patchedJarURL, accessMode: .read),
               patchedJar.first(where: { $0.path == "tel/schich/libdatachannel/Platform.class" }) != nil,
-              patchedJar.first(where: { $0.path == "tel/schich/libdatachannel/LibDataChannel.class" }) != nil else {
+              patchedJar.first(where: { $0.path == "tel/schich/libdatachannel/LibDataChannel.class" }) != nil,
+              patchedJar.first(where: { $0.path == "tel/schich/libdatachannel/LibDataChannelArchDetect.class" }) != nil else {
             NSLog("[JESSI NetherNet] ERROR: patched iOS Java binding is missing or incomplete at %@", patchedJarURL.path)
             return false
         }
