@@ -161,6 +161,27 @@ replace_once(
 
 p = root / "jni/src/init.cpp"
 s = p.read_text()
+attach_old = """    if (result == JNI_EDETACHED) {
+        result = jvm->AttachCurrentThreadAsDaemon(reinterpret_cast<void**>(&env), nullptr);
+        if (result == JNI_OK) {
+            pthread_setspecific(thread_key, jvm);
+        }
+    }"""
+attach_new = """    if (result == JNI_EDETACHED) {
+        result = jvm->AttachCurrentThreadAsDaemon(reinterpret_cast<void**>(&env), nullptr);
+        if (result == JNI_OK) {
+            int tlsResult = pthread_setspecific(thread_key, jvm);
+            if (tlsResult != 0) {
+                fprintf(stderr, "[JESSI NetherNet JNI] ERROR: pthread_setspecific failed: %d\\\\n", tlsResult);
+                fflush(stderr);
+                jvm->DetachCurrentThread();
+                return nullptr;
+            }
+        }
+    }"""
+if s.count(attach_old) != 1:
+    raise SystemExit("init.cpp: JNI thread attachment block changed")
+s = s.replace(attach_old, attach_new, 1)
 if "#include <stdio.h>" not in s:
     if s.count("#include <atomic>\n") != 1:
         raise SystemExit("init.cpp: atomic include anchor changed")
@@ -228,6 +249,13 @@ static void create_thread_key() {
     module_OnLoad(env);
     fprintf(stderr, "[JESSI NetherNet JNI] module_OnLoad returned\\n");
     fflush(stderr);
+    if (env->ExceptionCheck()) {
+        fprintf(stderr, "[JESSI NetherNet JNI] ERROR: generated JNI registration left a pending Java exception\\n");
+        env->ExceptionDescribe();
+        fflush(stderr);
+        global_JVM = nullptr;
+        return JNI_ERR;
+    }
     const auto level = static_cast<rtcLogLevel>(call_tel_schich_libdatachannel_LibDataChannel_initialNativeLogLevel(env));
     if (env->ExceptionCheck()) {
         fprintf(stderr, "[JESSI NetherNet JNI] ERROR: Java exception while reading initial native log level\\n");
