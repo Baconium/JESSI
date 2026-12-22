@@ -110,8 +110,6 @@ static void do_nothing(void) {}
  * NSExtensionMain instead, so provide the same JLI hand-off used by the
  * containing JESSI app.
  */
-int jessi_server_main(int argc, char *argv[]);
-int jessi_tool_main(int argc, char *argv[]);
 
 __attribute__((visibility("default"), used))
 int main(int argc, char *argv[]) {
@@ -129,7 +127,11 @@ int main(int argc, char *argv[]) {
                 (char *)"--tool", (char *)jar, (char *)ver, (char *)wd,
                 (char *)(argsPath ? argsPath : ""), NULL
             };
-            return jessi_tool_main(argsPath ? 5 : 4, argvv);
+            typedef int (*jessi_tool_main_fn)(int, char **);
+            jessi_tool_main_fn toolMain = (jessi_tool_main_fn)dlsym(RTLD_DEFAULT, "jessi_tool_main");
+            if (toolMain) return toolMain(argsPath ? 5 : 4, argvv);
+            NSLog(@"[JESSI worker] jessi_tool_main is not exported by JessiWorkerCore");
+            return 3;
         }
         return 2;
     }
@@ -141,7 +143,11 @@ int main(int argc, char *argv[]) {
         char *argvv[] = {
             (char *)"--server", (char *)jar, (char *)ver, (char *)wd, NULL
         };
-        return jessi_server_main(4, argvv);
+        typedef int (*jessi_server_main_fn)(int, char **);
+        jessi_server_main_fn serverMain = (jessi_server_main_fn)dlsym(RTLD_DEFAULT, "jessi_server_main");
+        if (serverMain) return serverMain(4, argvv);
+        NSLog(@"[JESSI worker] jessi_server_main is not exported by JessiWorkerCore");
+        return 3;
     }
     return 2;
 }
