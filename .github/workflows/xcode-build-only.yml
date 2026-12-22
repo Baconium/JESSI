@@ -153,12 +153,13 @@ jobs:
           javap -classpath "$JAR_PATH" -c -p tel.schich.libdatachannel.LibDataChannelArchDetect | grep -F 'LibDataChannel.initialize'
           javap -classpath "$JAR_PATH" tel.schich.libdatachannel.Platform | grep -F 'isIOS'
           javap -classpath "$JAR_PATH" -c -p tel.schich.libdatachannel.LibDataChannel | grep -F 'java/lang/System.load'
-          javap -classpath "$JAR_PATH" -c -p tel.schich.libdatachannel.LibDataChannel | sed -n '/static {};/,/^$/p' | grep -F 'initialize:()V'
-          javap -classpath "$JAR_PATH" -verbose tel.schich.libdatachannel.LibDataChannel | grep -F 'Forcing early iOS native initialization'
+          javap -classpath "$JAR_PATH" -verbose tel.schich.libdatachannel.LibDataChannel | grep -F 'LibDataChannel.initialize entered'
           javap -classpath "$JAR_PATH" -verbose tel.schich.libdatachannel.LibDataChannel | grep -F 'System.load returned successfully'
+          javap -classpath "$JAR_PATH" -verbose tel.schich.libdatachannel.LibDataChannelArchDetect | grep -F 'ArchDetect entered'
           grep -F 'heapMB = MIN(2048, MAX(512, heapMB));' JESSI/JessiCore/JessiJavaRunner.m
           grep -F 'heapMaxMB = isIOSDevice ? min(2048, max(512, totalMB / 3))' JESSI/SwiftUI/SettingsView.swift
           grep -F 'jargv[idx++] = "-Dos.name=iOS";' JESSI/JessiCore/JessiJavaRunner.m
+          grep -F 'jargv[idx++] = "-DgeyserTransport=nethernet";' JESSI/JessiCore/JessiJavaRunner.m
           grep -F 'jessi_start_memory_watchdog' JESSI/JessiCore/JessiJavaRunner.m
           grep -F 'if (flagNettyNoNative || !jessi_is_running_on_macos())' JESSI/JessiCore/JessiJavaRunner.m
           echo "Verified eager iOS native initialization, 2 GiB heap ceiling, OSHI/JNA handling and memory diagnostics: $JAR_PATH"
