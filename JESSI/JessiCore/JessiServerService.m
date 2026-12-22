@@ -945,12 +945,13 @@ static BOOL jessi_read_all(int fd, void *buf, size_t len) {
                     do {
                         waited = waitpid(pid, &status, 0);
                     } while (waited < 0 && errno == EINTR);
+                    int waitErrno = waited < 0 ? errno : 0;
 
                     [[NSFileManager defaultManager] removeItemAtPath:pidPath error:nil];
 
                     if (waited < 0) {
                         code = 252;
-                        [self emitConsole:[NSString stringWithFormat:@"\n[JESSI Process] waitpid failed: errno=%d (%s)\n", errno, strerror(errno)]];
+                        [self emitConsole:[NSString stringWithFormat:@"\n[JESSI Process] waitpid failed: errno=%d (%s)\n", waitErrno, strerror(waitErrno)]];
                     } else if (WIFEXITED(status)) {
                         code = WEXITSTATUS(status);
                         [self emitConsole:[NSString stringWithFormat:@"\n[JESSI Process] JVM child exited normally: code=%d raw_status=0x%x\n", code, status]];
