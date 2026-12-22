@@ -8,6 +8,7 @@
 // Baconium Enterprises ToS: https://baconium.dev/tos
 
 #import <Foundation/Foundation.h>
+#import <dispatch/dispatch.h>
 #import "JessiPaths.h"
 #import <dlfcn.h>
 #import <stdio.h>
@@ -1493,6 +1494,46 @@ static NSArray<NSString *> *jessi_expand_argfile_entries(NSArray<NSString *> *ar
     return expanded;
 }
 
+static void jessi_log_process_memory(const char *phase) {
+    task_vm_info_data_t vmInfo = {0};
+    mach_msg_type_number_t vmInfoCount = TASK_VM_INFO_COUNT;
+    kern_return_t result = task_info(mach_task_self(), TASK_VM_INFO,
+                                     (task_info_t)&vmInfo, &vmInfoCount);
+    if (result == KERN_SUCCESS) {
+        const unsigned long long mib = 1024ULL * 1024ULL;
+        fprintf(stderr,
+                "[JESSI Memory] phase=%s phys_footprint=%llu MiB resident_size=%llu MiB internal=%llu MiB external=%llu MiB\n",
+                phase ? phase : "runtime",
+                (unsigned long long)(vmInfo.phys_footprint / mib),
+                (unsigned long long)(vmInfo.resident_size / mib),
+                (unsigned long long)(vmInfo.internal / mib),
+                (unsigned long long)(vmInfo.external / mib));
+    } else {
+        fprintf(stderr, "[JESSI Memory] phase=%s task_info failed: kern_return=%d\n",
+                phase ? phase : "runtime", result);
+    }
+    fflush(stderr);
+}
+
+static dispatch_source_t jessi_start_memory_watchdog(void) {
+    dispatch_source_t timer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0,
+                                                       dispatch_get_global_queue(QOS_CLASS_UTILITY, 0));
+    if (!timer) {
+        fprintf(stderr, "[JESSI Memory] Failed to create runtime memory watchdog\n");
+        fflush(stderr);
+        return nil;
+    }
+    dispatch_source_set_timer(timer,
+                              dispatch_time(DISPATCH_TIME_NOW, 5 * NSEC_PER_SEC),
+                              5 * NSEC_PER_SEC,
+                              NSEC_PER_SEC / 2);
+    dispatch_source_set_event_handler(timer, ^{
+        jessi_log_process_memory("runtime");
+    });
+    dispatch_resume(timer);
+    return timer;
+}
+
 static int jessi_spawn_external_java_args(NSArray<NSString *> *args) {
     if (args.count == 0) return 2;
 
@@ -1827,7 +1868,7 @@ int jessi_server_main(int argc, char *argv[]) {
                 heapMB = 768;
             }
             if (!jessi_is_running_on_macos()) {
-                heapMB = MIN(1024, MAX(512, heapMB));
+                heapMB = MIN(2048, MAX(512, heapMB));
             }
 
             // A small initial heap avoids committing a large heap at server startup.
@@ -1865,18 +1906,20 @@ int jessi_server_main(int argc, char *argv[]) {
                 fprintf(stderr, "[JESSI Memory] task_info(TASK_VM_INFO) failed: kern_return=%d.\n", vmInfoResult);
             }
 
-            // Keep the bundled JVM's macOS-compatible os.name. OSHI 6.9.0 does not
-            // recognize "iOS" and throws UnsupportedOperationException during crash-report
-            // collection. Its macOS/JNA native probe may fail on iOS, but Minecraft catches
-            // those optional SystemReport failures; pretending to be an unknown OS is worse.
+            // JNA 5.17 treats the bundled macOS Java runtime as macOS and attempts to
+            // load a Darwin-only dispatch library on iOS. OSHI has no iOS backend; report
+            // the platform as unsupported so Minecraft's guarded SystemReport probe skips
+            // the native call rather than attempting to dlopen a macOS binary.
+            jargv[idx++] = "-Dos.name=iOS";
+            jargv[idx++] = "-Djna.nounpack=true";
             jargv[idx++] = "-Dlibdatachannel.ios=true";
             // Conservative iOS server profile. Keep native/JNI headroom for Geyser,
             // Netty and the bundled libdatachannel framework.
             jargv[idx++] = "-XX:MaxMetaspaceSize=256m";
-            jargv[idx++] = "-XX:ReservedCodeCacheSize=64m";
-            jargv[idx++] = "-XX:MaxDirectMemorySize=128m";
-            jargv[idx++] = "-XX:ActiveProcessorCount=2";
-            jargv[idx++] = "-Xss512k";
+            jargv[idx++] = "-XX:ReservedCodeCacheSize=96m";
+            jargv[idx++] = "-XX:MaxDirectMemorySize=256m";
+            jargv[idx++] = "-XX:ActiveProcessorCount=4";
+            jargv[idx++] = "-Xss768k";
             jargv[idx++] = "-XX:+ExitOnOutOfMemoryError";
             NSString *libDataChannelBootArg = jessi_libdatachannel_bootclasspath_arg();
             NSString *libDataChannelNativeArg = jessi_libdatachannel_native_library_arg();
@@ -1994,8 +2037,12 @@ int jessi_server_main(int argc, char *argv[]) {
                 .launchername = "openjdk",
                 .result = 0,
             };
+            dispatch_source_t memoryWatchdog = jessi_start_memory_watchdog();
+            jessi_log_process_memory("pre-JLI");
             JESSI_TXM_LOG("[JESSI] Invoking JLI_Launch (server)\n");
             (void)jessi_run_with_hw_breakpoints(jessi_jli_launch_trampoline, &launchCtx);
+            jessi_log_process_memory("post-JLI");
+            if (memoryWatchdog) dispatch_source_cancel(memoryWatchdog);
             JESSI_TXM_LOG("[JESSI] JLI_Launch returned %d\n", (int)launchCtx.result);
             jessi_free_argv(ownedJargv, jargc);
             int exitCode = (int)launchCtx.result;
@@ -2252,7 +2299,9 @@ int jessi_tool_main(int argc, char *argv[]) {
             }
             jargv[idx++] = "-XX:+UseSerialGC";
 
-            if (flagNettyNoNative) {
+            // Netty's desktop native transports are not iOS binaries. Force portable
+            // NIO on iOS; libdatachannel is loaded independently from JessiWorkerCore.
+            if (flagNettyNoNative || !jessi_is_running_on_macos()) {
                 jargv[idx++] = "-Dio.netty.transport.noNative=true";
             }
             if (flagJnaNoSys) {
