@@ -149,24 +149,9 @@ replace_once(
     "        }"
 )
 
-# Force the binding's native initializer on first class resolution. The
-# optional ArchDetect helper is not guaranteed to be invoked by every
-# NeoForge JarInJar class-loader path.
-replace_once(
-    "src/main/java/tel/schich/libdatachannel/LibDataChannel.java",
-    '    public static final String LIB_NAME = "datachannel-java";\n',
-    '    public static final String LIB_NAME = "datachannel-java";\n'
-    '\n'
-    '    static {\n'
-    '        if (Platform.isIOS()) {\n'
-    '            System.err.println("[JESSI NetherNet] LibDataChannel class reached; loader=" + LibDataChannel.class.getClassLoader());\n'
-    '            System.err.println("[JESSI NetherNet] Forcing early iOS native initialization");\n'
-    '            initialize();\n'
-    '            System.err.println("[JESSI NetherNet] Early iOS native initialization completed");\n'
-    '        }\n'
-    '    }\n',
-)
-
+# Geyser explicitly calls ArchDetect.initialize() when NetherNet is enabled.
+# Keep initialization in that lifecycle method instead of <clinit>, so JNI_OnLoad
+# cannot re-enter a Java class whose static initialization is still in progress.
 replace_once(
     "src/main/java/tel/schich/libdatachannel/LibDataChannel.java",
     "    public synchronized static void initialize() {\n",
