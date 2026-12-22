@@ -37,6 +37,55 @@ def replace_once(path, old, new):
         raise SystemExit(f"Patch anchor is ambiguous ({count} matches): {path}: {old[:100]!r}")
     p.write_text(s.replace(old, new, 1))
 
+# The upstream binding imports SLF4J in both classes that are initialized
+# before native loading. NeoForge's JarInJar classloader does not expose the
+# SLF4J API to this nested binding on iOS, so avoid this runtime dependency.
+replace_once(
+    "src/main/java/tel/schich/libdatachannel/Platform.java",
+    "import org.slf4j.Logger;\\nimport org.slf4j.LoggerFactory;",
+    "import java.util.logging.Logger;"
+)
+replace_once(
+    "src/main/java/tel/schich/libdatachannel/Platform.java",
+    "    private static final Logger LOGGER = LoggerFactory.getLogger(Platform.class);",
+    "    private static final Logger LOGGER = Logger.getLogger(Platform.class.getName());"
+)
+replace_once(
+    "src/main/java/tel/schich/libdatachannel/LibDataChannel.java",
+    "import org.slf4j.Logger;\\nimport org.slf4j.LoggerFactory;",
+    "import java.util.logging.Logger;"
+)
+replace_once(
+    "src/main/java/tel/schich/libdatachannel/LibDataChannel.java",
+    "    private static final Logger LOGGER = LoggerFactory.getLogger(LibDataChannel.class);",
+    "    private static final Logger LOGGER = Logger.getLogger(LibDataChannel.class.getName());"
+)
+replace_once(
+    "src/main/java/tel/schich/libdatachannel/Platform.java",
+    "LOGGER.trace(",
+    "LOGGER.finest("
+)
+replace_once(
+    "src/main/java/tel/schich/libdatachannel/LibDataChannel.java",
+    "LOGGER.error(",
+    "LOGGER.severe("
+)
+replace_once(
+    "src/main/java/tel/schich/libdatachannel/LibDataChannel.java",
+    "LOGGER.warn(",
+    "LOGGER.warning("
+)
+replace_once(
+    "src/main/java/tel/schich/libdatachannel/LibDataChannel.java",
+    "LOGGER.debug(",
+    "LOGGER.fine("
+)
+replace_once(
+    "src/main/java/tel/schich/libdatachannel/LibDataChannel.java",
+    "LOGGER.trace(",
+    "LOGGER.finest("
+)
+
 replace_once(
     "src/main/java/tel/schich/libdatachannel/Platform.java",
     "    public static boolean isMacOS() {\n",
