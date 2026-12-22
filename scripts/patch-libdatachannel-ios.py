@@ -15,9 +15,19 @@ public abstract class LibDataChannelArchDetect {
     private LibDataChannelArchDetect() {}
 
     public static void initialize() {
-        System.setProperty(Platform.classPathPropertyNameForLibrary(LibDataChannel.LIB_NAME),
-                "/" + Platform.detectArch() + "/native/" + Platform.libraryFilename(LibDataChannel.LIB_NAME));
-        LibDataChannel.initialize();
+        String nativePath = "/" + Platform.detectArch() + "/native/" + Platform.libraryFilename(LibDataChannel.LIB_NAME);
+        System.setProperty(Platform.classPathPropertyNameForLibrary(LibDataChannel.LIB_NAME), nativePath);
+        System.err.println("[JESSI NetherNet] ArchDetect entered; os.name=" + System.getProperty("os.name")
+                + ", ios=" + System.getProperty("libdatachannel.ios") + ", nativePath=" + nativePath
+                + ", explicitLibrary=" + System.getProperty("libdatachannel.ios.library"));
+        try {
+            LibDataChannel.initialize();
+            System.err.println("[JESSI NetherNet] LibDataChannel.initialize() completed successfully");
+        } catch (Throwable error) {
+            System.err.println("[JESSI NetherNet] LibDataChannel initialization FAILED: " + error);
+            error.printStackTrace(System.err);
+            throw error;
+        }
     }
 }
 """
