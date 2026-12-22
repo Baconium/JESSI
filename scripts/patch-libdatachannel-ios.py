@@ -181,11 +181,12 @@ static void create_thread_key() {
     new = """static JavaVM* global_JVM;
 static pthread_key_t thread_key;
 static pthread_once_t thread_key_once = PTHREAD_ONCE_INIT;
+static int thread_key_create_result = 0;
 static std::atomic<bool> jvm_unloading(false);
 
 void detach_thread(void* value);
 static void create_thread_key() {
-    pthread_key_create(&thread_key, detach_thread);
+    thread_key_create_result = pthread_key_create(&thread_key, detach_thread);
 }"""
     if s.count(old) != 1:
         raise SystemExit("init.cpp: global JVM declarations changed")
@@ -206,7 +207,13 @@ static void create_thread_key() {
         return JNI_VERSION;
     }
 
-    pthread_once(&thread_key_once, create_thread_key);
+    int onceResult = pthread_once(&thread_key_once, create_thread_key);
+    if (onceResult != 0 || thread_key_create_result != 0) {
+        fprintf(stderr, "[JESSI NetherNet JNI] ERROR: pthread key setup failed; once=%d key=%d\n",
+                onceResult, thread_key_create_result);
+        fflush(stderr);
+        return JNI_ERR;
+    }
     global_JVM = jvm;
     jvm_unloading.store(false);
     JNIEnv* env = get_jni_env_from_jvm(jvm);
