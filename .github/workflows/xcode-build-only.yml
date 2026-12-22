@@ -163,6 +163,12 @@ jobs:
           grep -F 'jessi_start_memory_watchdog' JESSI/JessiCore/JessiJavaRunner.m
           grep -F 'os_proc_available_memory()' JESSI/JessiCore/JessiJavaRunner.m
           grep -F 'iOS memory-pressure event' JESSI/JessiCore/JessiJavaRunner.m
+          grep -F "fputc('\\n', stderr);" JESSI/JessiCore/JessiJavaRunner.m
+          grep -F 'headroom=%s' JESSI/JessiCore/JessiJavaRunner.m
+          grep -F 'code = 128 + signalNumber;' JESSI/JessiCore/JessiJavaRunner.m
+          grep -F 'jargv[idx++] = "-XX:G1PeriodicGCInterval=60000";' JESSI/JessiCore/JessiJavaRunner.m
+          grep -F 'jargv[idx++] = "-Dio.netty.eventLoopThreads=2";' JESSI/JessiCore/JessiJavaRunner.m
+          grep -F 'jargv[idx++] = "-Dio.netty.allocator.maxOrder=8";' JESSI/JessiCore/JessiJavaRunner.m
           grep -F 'jargv[idx++] = "-Djna.nosys=true";' JESSI/JessiCore/JessiJavaRunner.m
           grep -F 'jargv[idx++] = "-XX:ActiveProcessorCount=2";' JESSI/JessiCore/JessiJavaRunner.m
           grep -F 'jargv[idx++] = "-Xss512k";' JESSI/JessiCore/JessiJavaRunner.m
