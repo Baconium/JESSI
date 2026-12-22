@@ -1,0 +1,22 @@
+[package]
+name = "jessi-nethernet"
+version = "0.1.0"
+edition = "2024"
+publish = false
+license = "AGPL-3.0-only"
+
+[lib]
+name = "jessi_nethernet"
+crate-type = ["staticlib"]
+
+[dependencies]
+# Same pure-Rust WebRTC stack used by Pumpkin's NetherNet implementation.
+# This first milestone only verifies that the stack can be cross-compiled for iOS.
+webrtc = "0.21.3"
+tokio = { version = "1", features = ["rt-multi-thread", "net", "sync", "time", "macros"] }
+
+[profile.release]
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = "symbols"
