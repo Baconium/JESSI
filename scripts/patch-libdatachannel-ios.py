@@ -176,10 +176,10 @@ replace_once(
 
 p = root / "jni/src/init.cpp"
 s = p.read_text()
-if "#include <cstdio>" not in s:
+if "#include <stdio.h>" not in s:
     if s.count("#include <atomic>\n") != 1:
         raise SystemExit("init.cpp: atomic include anchor changed")
-    s = s.replace("#include <atomic>\n", "#include <atomic>\n#include <cstdio>\n", 1)
+    s = s.replace("#include <atomic>\n", "#include <atomic>\n#include <stdio.h>\n", 1)
 if "static jint initialize_jni(JavaVM* jvm)" not in s:
     old = """static JavaVM* global_JVM;
 static pthread_key_t thread_key;
