@@ -1515,10 +1515,13 @@ static void jessi_log_process_memory(const char *phase) {
                 (unsigned long long)(vmInfo.internal / mib),
                 (unsigned long long)(vmInfo.external / mib));
 #if JESSI_HAS_OS_PROC_AVAILABLE_MEMORY
-        fprintf(stderr, " available_to_process=%llu MiB",
-                (unsigned long long)(os_proc_available_memory() / mib));
+        size_t availableBytes = os_proc_available_memory();
+        const char *headroom = availableBytes < (128ULL * mib) ? "CRITICAL" :
+                               (availableBytes < (256ULL * mib) ? "LOW" : "OK");
+        fprintf(stderr, " available_to_process=%llu MiB headroom=%s",
+                (unsigned long long)(availableBytes / mib), headroom);
 #endif
-        fputc('\\n', stderr);
+        fputc('\n', stderr);
     } else {
         fprintf(stderr, "[JESSI Memory] phase=%s task_info failed: kern_return=%d\n",
                 phase ? phase : "runtime", result);
@@ -1553,13 +1556,13 @@ static dispatch_source_t jessi_start_memory_watchdog(void) {
         dispatch_source_set_event_handler(pressure, ^{
             unsigned long level = dispatch_source_get_data(pressure);
             const char *label = (level & DISPATCH_MEMORYPRESSURE_CRITICAL) ? "CRITICAL" : "WARN";
-            fprintf(stderr, "[JESSI Memory] iOS memory-pressure event: %s\\n", label);
+            fprintf(stderr, "[JESSI Memory] iOS memory-pressure event: %s\n", label);
             jessi_log_process_memory("memory-pressure");
         });
         dispatch_resume(pressure);
         jessi_memory_pressure_source = pressure;
     } else {
-        fprintf(stderr, "[JESSI Memory] Failed to create memory-pressure source\\n");
+        fprintf(stderr, "[JESSI Memory] Failed to create memory-pressure source\n");
     }
     return timer;
 }
@@ -1605,10 +1608,11 @@ static int jessi_spawn_external_java_args(NSArray<NSString *> *args) {
         fprintf(stderr, "[JESSI Process] Java child exited normally: code=%d raw_status=0x%x\n", code, status);
     } else if (WIFSIGNALED(status)) {
         int signalNumber = WTERMSIG(status);
-        fprintf(stderr, "[JESSI Process] Java child killed by signal=%d (%s), raw_status=0x%x\n",
-                signalNumber, strsignal(signalNumber), status);
-        code = 252;
+        code = 128 + signalNumber;
+        fprintf(stderr, "[JESSI Process] Java child killed by signal=%d (%s), mapped_exit_code=%d raw_status=0x%x\n",
+                signalNumber, strsignal(signalNumber), code, status);
     } else {
+        code = 251;
         fprintf(stderr, "[JESSI Process] Java child ended with unhandled wait status=0x%x\n", status);
     }
 
@@ -1915,7 +1919,7 @@ int jessi_server_main(int argc, char *argv[]) {
             BOOL flagNettyNoNative = [[NSUserDefaults standardUserDefaults] boolForKey:@"jessi.jvm.flagNettyNoNative"];
             BOOL flagJnaNoSys = [[NSUserDefaults standardUserDefaults] boolForKey:@"jessi.jvm.flagJnaNoSys"];
 
-            const char *jargv[80];
+            const char *jargv[128];
             int idx = 0;
             jargv[idx++] = javaPath.UTF8String;
             jargv[idx++] = xmx.UTF8String;
@@ -1953,7 +1957,20 @@ int jessi_server_main(int argc, char *argv[]) {
             jargv[idx++] = "-XX:MaxMetaspaceSize=256m";
             jargv[idx++] = "-XX:ReservedCodeCacheSize=64m";
             jargv[idx++] = "-XX:MaxDirectMemorySize=256m";
-            jargv[idx++] = "-XX:ActiveProcessorCount=2";
+            if (isJava17Plus) {
+                jargv[idx++] = "-XX:ActiveProcessorCount=2";
+                jargv[idx++] = "-XX:CICompilerCount=2";
+                jargv[idx++] = "-XX:ParallelGCThreads=2";
+                jargv[idx++] = "-XX:ConcGCThreads=1";
+            }
+            jargv[idx++] = "-Djava.util.concurrent.ForkJoinPool.common.parallelism=2";
+            jargv[idx++] = "-Dio.netty.eventLoopThreads=2";
+            jargv[idx++] = "-Dio.netty.allocator.numDirectArenas=2";
+            jargv[idx++] = "-Dio.netty.allocator.numHeapArenas=2";
+            jargv[idx++] = "-Dio.netty.allocator.maxOrder=8";
+            jargv[idx++] = "-Dio.netty.allocator.tinyCacheSize=64";
+            jargv[idx++] = "-Dio.netty.allocator.smallCacheSize=32";
+            jargv[idx++] = "-Dio.netty.allocator.normalCacheSize=16";
             jargv[idx++] = "-Xss512k";
             jargv[idx++] = "-XX:+ExitOnOutOfMemoryError";
             NSString *libDataChannelBootArg = jessi_libdatachannel_bootclasspath_arg();
@@ -2018,8 +2035,21 @@ int jessi_server_main(int argc, char *argv[]) {
             if (isPaperServer && !userSetPaperIgnoreJavaVersion) {
                 jargv[idx++] = "-DPaper.IgnoreJavaVersion=true";
             }
-            for (NSString *option in jessi_server_gc_args(javaVersion, extra)) {
+            NSArray<NSString *> *serverGCArgs = jessi_server_gc_args(javaVersion, extra);
+            for (NSString *option in serverGCArgs) {
                 jargv[idx++] = option.UTF8String;
+            }
+            if (!jessi_is_running_on_macos()) {
+                // Encourage HotSpot to uncommit unused heap/metaspace after collection.
+                jargv[idx++] = "-XX:MinHeapFreeRatio=20";
+                jargv[idx++] = "-XX:MaxHeapFreeRatio=40";
+                jargv[idx++] = "-XX:MinMetaspaceFreeRatio=20";
+                jargv[idx++] = "-XX:MaxMetaspaceFreeRatio=50";
+                // G1's concurrent periodic cycles reclaim unused committed memory while idle.
+                if (isJava17Plus && [serverGCArgs containsObject:@"-XX:+UseG1GC"]) {
+                    jargv[idx++] = "-XX:G1PeriodicGCInterval=60000";
+                    jargv[idx++] = "-XX:G1PeriodicGCInvokesConcurrent=true";
+                }
             }
             jargv[idx++] = userDirArg.UTF8String;
             jargv[idx++] = userHomeArg.UTF8String;
@@ -2128,11 +2158,11 @@ int jessi_spawn_tool(int argc, char *argv[]) {
             fprintf(stderr, "[JESSI Process] JVM worker exited normally: code=%d raw_status=0x%x\n", code, status);
         } else if (WIFSIGNALED(status)) {
             int signalNumber = WTERMSIG(status);
-            code = 252;
-            fprintf(stderr, "[JESSI Process] JVM worker killed by signal=%d (%s), raw_status=0x%x\n",
-                    signalNumber, strsignal(signalNumber), status);
+            code = 128 + signalNumber;
+            fprintf(stderr, "[JESSI Process] JVM worker killed by signal=%d (%s), mapped_exit_code=%d raw_status=0x%x\n",
+                    signalNumber, strsignal(signalNumber), code, status);
         } else {
-            code = 252;
+            code = 251;
             fprintf(stderr, "[JESSI Process] JVM worker ended with unhandled wait status=0x%x\n", status);
         }
     } else {
