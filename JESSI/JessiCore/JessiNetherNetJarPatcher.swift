@@ -40,7 +40,9 @@ public final class JessiNetherNetJarPatcher: NSObject {
                 guard let archive = Archive(url: archiveURL, accessMode: .read) else { return [] }
                 return archive.compactMap { entry in
                     let name = URL(fileURLWithPath: entry.path).lastPathComponent.lowercased()
-                    return name.hasPrefix("libdatachannel-java-") && name.hasSuffix(".jar") ? entry.path : nil
+                    return name.hasPrefix("libdatachannel-java-")
+                        && !name.hasPrefix("libdatachannel-java-arch-detect-")
+                        && name.hasSuffix(".jar") ? entry.path : nil
                 }
             }()
             guard !nestedPaths.isEmpty else { continue }
