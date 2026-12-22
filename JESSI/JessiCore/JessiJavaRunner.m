@@ -1916,7 +1916,7 @@ int jessi_server_main(int argc, char *argv[]) {
             // Bedrock 26.60+ uses NetherNet. Ignore stale Geyser configs that still
             // select RakNet; Geyser reads this documented property before starting.
             jargv[idx++] = "-DgeyserTransport=nethernet";
-            fprintf(stderr, "[JESSI NetherNet] Forcing Geyser transport=nethernet for Bedrock 26.60+\\n");
+            fprintf(stderr, "[JESSI NetherNet] Forcing Geyser transport=nethernet for Bedrock 26.60+\n");
             // Conservative iOS server profile. Keep native/JNI headroom for Geyser,
             // Netty and the bundled libdatachannel framework.
             jargv[idx++] = "-XX:MaxMetaspaceSize=256m";
