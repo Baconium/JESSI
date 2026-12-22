@@ -172,7 +172,7 @@ attach_new = """    if (result == JNI_EDETACHED) {
         if (result == JNI_OK) {
             int tlsResult = pthread_setspecific(thread_key, jvm);
             if (tlsResult != 0) {
-                fprintf(stderr, "[JESSI NetherNet JNI] ERROR: pthread_setspecific failed: %d\\\\n", tlsResult);
+                fprintf(stderr, "[JESSI NetherNet JNI] ERROR: pthread_setspecific failed: %d\\n", tlsResult);
                 fflush(stderr);
                 jvm->DetachCurrentThread();
                 return nullptr;
