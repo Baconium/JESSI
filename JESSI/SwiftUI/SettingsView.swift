@@ -356,7 +356,7 @@ final class SettingsModel: ObservableObject {
         let isIOSDevice = !ProcessInfo.processInfo.isMacCatalystApp
         // iOS process memory limits include the JVM, JNI, Netty and the app itself.
         // Do not expose the device's full physical RAM as a safe Java heap limit.
-        heapMaxMB = isIOSDevice ? min(1536, max(128, totalMB / 2)) : max(128, totalMB)
+        heapMaxMB = isIOSDevice ? min(1024, max(512, totalMB / 3)) : max(128, totalMB)
         
         if os.patchVersion>0 {
             iOSVersionString = "\(os.majorVersion).\(os.minorVersion).\(os.patchVersion)"
@@ -370,7 +370,7 @@ final class SettingsModel: ObservableObject {
         let d = UserDefaults.standard
         let hasUserHeap = d.object(forKey: "jessi.maxHeapMB") != nil
         let desiredDefault = isIOSDevice
-            ? min(1024, max(128, (heapMaxMB * 2 / 3 / 64) * 64))
+            ? min(768, max(512, (heapMaxMB * 3 / 4 / 64) * 64))
             : max(128, (heapMaxMB / 2 / 64) * 64)
         if hasUserHeap {
             let safeSavedHeap = min(heapMaxMB, max(128, s.maxHeapMB))
@@ -478,7 +478,7 @@ final class SettingsModel: ObservableObject {
         if heapMB < 513 { return "Low — the server will be highly unstable with this little ram" }
         if heapMB > heapMaxMB { return "Too high — this exceeds the safe heap limit for this platform." }
         if !ProcessInfo.processInfo.isMacCatalystApp {
-            return "iOS recommendation: up to 1.5 GB. The JVM, native networking libraries and JESSI also use memory outside this allocation."
+            return "iOS server profile: 512-1024 MB heap. JVM, Geyser, Netty and native libraries also use memory outside this allocation."
         }
         return "Recommended: approximately half of your device's total RAM. The JVM and native libraries use additional memory outside this allocation."
     }
