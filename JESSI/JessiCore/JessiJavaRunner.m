@@ -1843,6 +1843,14 @@ int jessi_server_main(int argc, char *argv[]) {
             jargv[idx++] = javaPath.UTF8String;
             jargv[idx++] = xmx.UTF8String;
             jargv[idx++] = xms.UTF8String;
+
+            unsigned long long physicalRAMMB = (unsigned long long)([NSProcessInfo processInfo].physicalMemory / (1024ULL * 1024ULL));
+            fprintf(stderr, "[JESSI Memory] iOS physical RAM=%llu MiB; Java heap Xmx=%ld MiB, Xms=%ld MiB. JVM/JNI/native allocations are additional.\\n",
+                    physicalRAMMB, (long)heapMB, (long)initialHeapMB);
+
+            // JESSI runs on iOS, but the bundled JVM reports "Mac OS X".
+            // OSHI interprets that as macOS and attempts to load macOS-only JNA code.
+            jargv[idx++] = "-Dos.name=iOS";
             jargv[idx++] = "-Dlibdatachannel.ios=true";
             NSString *libDataChannelBootArg = jessi_libdatachannel_bootclasspath_arg();
             NSString *libDataChannelNativeArg = jessi_libdatachannel_native_library_arg();
