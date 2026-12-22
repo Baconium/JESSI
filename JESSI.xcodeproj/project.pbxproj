@@ -1207,6 +1207,8 @@
 					"-lz",
 					"-Wl,-force_load,$(SRCROOT)/JESSI/Native/LibDataChannelJava.xcframework/ios-arm64/libLibDataChannelJava.a",
 					"-Wl,-exported_symbol,_JNI_OnLoad",
+					"-Wl,-exported_symbol,_jessi_server_main",
+					"-Wl,-exported_symbol,_jessi_tool_main",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.baconmania.jessi.JessiWorkerCore;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -1244,6 +1246,8 @@
 					"-lz",
 					"-Wl,-force_load,$(SRCROOT)/JESSI/Native/LibDataChannelJava.xcframework/ios-arm64/libLibDataChannelJava.a",
 					"-Wl,-exported_symbol,_JNI_OnLoad",
+					"-Wl,-exported_symbol,_jessi_server_main",
+					"-Wl,-exported_symbol,_jessi_tool_main",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.baconmania.jessi.JessiWorkerCore;
 				PRODUCT_NAME = "$(TARGET_NAME)";
