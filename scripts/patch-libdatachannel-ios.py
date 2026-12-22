@@ -154,32 +154,32 @@ replace_once(
 # NeoForge JarInJar class-loader path.
 replace_once(
     "src/main/java/tel/schich/libdatachannel/LibDataChannel.java",
-    '    public static final String LIB_NAME = "datachannel-java";\\n',
-    '    public static final String LIB_NAME = "datachannel-java";\\n'
-    '\\n'
-    '    static {\\n'
-    '        if (Platform.isIOS()) {\\n'
-    '            System.err.println("[JESSI NetherNet] LibDataChannel class reached; loader=" + LibDataChannel.class.getClassLoader());\\n'
-    '            System.err.println("[JESSI NetherNet] Forcing early iOS native initialization");\\n'
-    '            initialize();\\n'
-    '            System.err.println("[JESSI NetherNet] Early iOS native initialization completed");\\n'
-    '        }\\n'
-    '    }\\n',
+    '    public static final String LIB_NAME = "datachannel-java";\n',
+    '    public static final String LIB_NAME = "datachannel-java";\n'
+    '\n'
+    '    static {\n'
+    '        if (Platform.isIOS()) {\n'
+    '            System.err.println("[JESSI NetherNet] LibDataChannel class reached; loader=" + LibDataChannel.class.getClassLoader());\n'
+    '            System.err.println("[JESSI NetherNet] Forcing early iOS native initialization");\n'
+    '            initialize();\n'
+    '            System.err.println("[JESSI NetherNet] Early iOS native initialization completed");\n'
+    '        }\n'
+    '    }\n',
 )
 
 replace_once(
     "src/main/java/tel/schich/libdatachannel/LibDataChannel.java",
-    "    public synchronized static void initialize() {\\n",
-    "    public synchronized static void initialize() {\\n"
-    '        System.err.println("[JESSI NetherNet] LibDataChannel.initialize entered; ios=" + Platform.isIOS() + ", loader=" + LibDataChannel.class.getClassLoader());\\n',
+    "    public synchronized static void initialize() {\n",
+    "    public synchronized static void initialize() {\n"
+    '        System.err.println("[JESSI NetherNet] LibDataChannel.initialize entered; ios=" + Platform.isIOS() + ", loader=" + LibDataChannel.class.getClassLoader());\n',
 )
 
 p = root / "jni/src/init.cpp"
 s = p.read_text()
 if "#include <cstdio>" not in s:
-    if s.count("#include <atomic>\\n") != 1:
+    if s.count("#include <atomic>\n") != 1:
         raise SystemExit("init.cpp: atomic include anchor changed")
-    s = s.replace("#include <atomic>\\n", "#include <atomic>\\n#include <cstdio>\\n", 1)
+    s = s.replace("#include <atomic>\n", "#include <atomic>\n#include <cstdio>\n", 1)
 if "static jint initialize_jni(JavaVM* jvm)" not in s:
     old = """static JavaVM* global_JVM;
 static pthread_key_t thread_key;
