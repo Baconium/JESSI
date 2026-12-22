@@ -60,11 +60,15 @@ replace_once(
     "    private static final Logger LOGGER = LoggerFactory.getLogger(LibDataChannel.class);",
     "    private static final Logger LOGGER = Logger.getLogger(LibDataChannel.class.getName());"
 )
-replace_once(
-    "src/main/java/tel/schich/libdatachannel/Platform.java",
-    "LOGGER.trace(",
-    "LOGGER.finest("
-)
+for old, new in [
+    ('LOGGER.trace("Loaded native library {} from library path", name);',
+     'LOGGER.finest("Loaded native library " + name + " from library path");'),
+    ('LOGGER.trace("Loading native library {} from {}", name, explicitLibraryPath);',
+     'LOGGER.finest("Loading native library " + name + " from " + explicitLibraryPath);'),
+    ('LOGGER.trace("Loading native library {} from {}", name, sourceLibPath);',
+     'LOGGER.finest("Loading native library " + name + " from " + sourceLibPath);'),
+]:
+    replace_once("src/main/java/tel/schich/libdatachannel/Platform.java", old, new)
 replace_once(
     "src/main/java/tel/schich/libdatachannel/LibDataChannel.java",
     "LOGGER.error(",
