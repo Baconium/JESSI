@@ -149,8 +149,37 @@ replace_once(
     "        }"
 )
 
+# Force the binding's native initializer on first class resolution. The
+# optional ArchDetect helper is not guaranteed to be invoked by every
+# NeoForge JarInJar class-loader path.
+replace_once(
+    "src/main/java/tel/schich/libdatachannel/LibDataChannel.java",
+    '    public static final String LIB_NAME = "datachannel-java";\\n',
+    '    public static final String LIB_NAME = "datachannel-java";\\n'
+    '\\n'
+    '    static {\\n'
+    '        if (Platform.isIOS()) {\\n'
+    '            System.err.println("[JESSI NetherNet] LibDataChannel class reached; loader=" + LibDataChannel.class.getClassLoader());\\n'
+    '            System.err.println("[JESSI NetherNet] Forcing early iOS native initialization");\\n'
+    '            initialize();\\n'
+    '            System.err.println("[JESSI NetherNet] Early iOS native initialization completed");\\n'
+    '        }\\n'
+    '    }\\n',
+)
+
+replace_once(
+    "src/main/java/tel/schich/libdatachannel/LibDataChannel.java",
+    "    public synchronized static void initialize() {\\n",
+    "    public synchronized static void initialize() {\\n"
+    '        System.err.println("[JESSI NetherNet] LibDataChannel.initialize entered; ios=" + Platform.isIOS() + ", loader=" + LibDataChannel.class.getClassLoader());\\n',
+)
+
 p = root / "jni/src/init.cpp"
 s = p.read_text()
+if "#include <cstdio>" not in s:
+    if s.count("#include <atomic>\\n") != 1:
+        raise SystemExit("init.cpp: atomic include anchor changed")
+    s = s.replace("#include <atomic>\\n", "#include <atomic>\\n#include <cstdio>\\n", 1)
 if "static jint initialize_jni(JavaVM* jvm)" not in s:
     old = """static JavaVM* global_JVM;
 static pthread_key_t thread_key;
@@ -179,10 +208,16 @@ static void create_thread_key() {
     start = s.index("JNIEXPORT jint JNICALL JNI_OnLoad(")
     end = s.index("\nextern \"C\" JNIEXPORT void JNICALL Java_tel_schich_libdatachannel_LibDataChannel_setLogLevelNative", start)
     replacement = """static jint initialize_jni(JavaVM* jvm) {
+    fprintf(stderr, "[JESSI NetherNet JNI] initialize_jni entered; JavaVM=%p\\n", (void*)jvm);
+    fflush(stderr);
     if (jvm == nullptr) {
+        fprintf(stderr, "[JESSI NetherNet JNI] ERROR: JavaVM is null\\n");
+        fflush(stderr);
         return JNI_ERR;
     }
     if (global_JVM == jvm && !jvm_unloading.load()) {
+        fprintf(stderr, "[JESSI NetherNet JNI] JNI already initialized for this VM\\n");
+        fflush(stderr);
         return JNI_VERSION;
     }
 
@@ -191,17 +226,30 @@ static void create_thread_key() {
     jvm_unloading.store(false);
     JNIEnv* env = get_jni_env_from_jvm(jvm);
     if (env == nullptr) {
+        fprintf(stderr, "[JESSI NetherNet JNI] ERROR: could not obtain JNIEnv\\n");
+        fflush(stderr);
         global_JVM = nullptr;
         return JNI_ERR;
     }
+    fprintf(stderr, "[JESSI NetherNet JNI] JNIEnv acquired; registering generated JNI bindings\\n");
+    fflush(stderr);
     module_OnLoad(env);
+    fprintf(stderr, "[JESSI NetherNet JNI] module_OnLoad returned\\n");
+    fflush(stderr);
     const auto level = static_cast<rtcLogLevel>(call_tel_schich_libdatachannel_LibDataChannel_initialNativeLogLevel(env));
     if (env->ExceptionCheck()) {
+        fprintf(stderr, "[JESSI NetherNet JNI] ERROR: Java exception while reading initial native log level\\n");
+        env->ExceptionDescribe();
+        fflush(stderr);
         global_JVM = nullptr;
         return JNI_ERR;
     }
     rtcInitLogger(level, &logger_callback);
+    fprintf(stderr, "[JESSI NetherNet JNI] rtcInitLogger configured; entering rtcPreload\\n");
+    fflush(stderr);
     rtcPreload();
+    fprintf(stderr, "[JESSI NetherNet JNI] rtcPreload completed; JNI_OnLoad successful\\n");
+    fflush(stderr);
     return JNI_VERSION;
 }
 
@@ -210,6 +258,8 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* jvm, void* reserved) {
 #if defined(__linux__) && !defined(__GLIBC__) && !defined(__ANDROID__)
     ensure_thread_stack_size();
 #endif
+    fprintf(stderr, "[JESSI NetherNet JNI] JNI_OnLoad invoked\\n");
+    fflush(stderr);
     return initialize_jni(jvm);
 }
 
