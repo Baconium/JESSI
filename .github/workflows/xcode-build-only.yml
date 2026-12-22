@@ -242,6 +242,8 @@ jobs:
           echo "JNI symbols in the actual worker process framework:"
           xcrun nm -g "$WORKER_CORE_BINARY" | grep -Ei 'JNI_OnLoad|Java_tel_schich_libdatachannel_LibDataChannel_'
           strings "$WORKER_CORE_BINARY" | grep -F '[JESSI NetherNet JNI] JNI_OnLoad invoked'
+          strings "$WORKER_CORE_BINARY" | grep -F 'pthread key setup failed'
+          strings "$WORKER_CORE_BINARY" | grep -F 'generated JNI registration left a pending Java exception'
           strings "$WORKER_CORE_BINARY" | grep -F 'rtcPreload completed; JNI_OnLoad successful'
 
       - name: Verify unsigned JESSI app package
