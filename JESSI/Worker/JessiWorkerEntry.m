@@ -4,6 +4,9 @@
 #import <objc/runtime.h>
 #import <stdlib.h>
 #import <string.h>
+
+int jessi_server_main(int argc, char *argv[]);
+int jessi_tool_main(int argc, char *argv[]);
 #import <sys/mman.h>
 
 kern_return_t jessi_worker_vm_protect(mach_port_name_t task, mach_vm_address_t address, mach_vm_size_t size, boolean_t setMax, vm_prot_t newProt);
@@ -127,11 +130,7 @@ int main(int argc, char *argv[]) {
                 (char *)"--tool", (char *)jar, (char *)ver, (char *)wd,
                 (char *)(argsPath ? argsPath : ""), NULL
             };
-            typedef int (*jessi_tool_main_fn)(int, char **);
-            jessi_tool_main_fn toolMain = (jessi_tool_main_fn)dlsym(RTLD_DEFAULT, "jessi_tool_main");
-            if (toolMain) return toolMain(argsPath ? 5 : 4, argvv);
-            NSLog(@"[JESSI worker] jessi_tool_main is not exported by JessiWorkerCore");
-            return 3;
+            return jessi_tool_main(argsPath ? 5 : 4, argvv);
         }
         return 2;
     }
@@ -143,11 +142,7 @@ int main(int argc, char *argv[]) {
         char *argvv[] = {
             (char *)"--server", (char *)jar, (char *)ver, (char *)wd, NULL
         };
-        typedef int (*jessi_server_main_fn)(int, char **);
-        jessi_server_main_fn serverMain = (jessi_server_main_fn)dlsym(RTLD_DEFAULT, "jessi_server_main");
-        if (serverMain) return serverMain(4, argvv);
-        NSLog(@"[JESSI worker] jessi_server_main is not exported by JessiWorkerCore");
-        return 3;
+        return jessi_server_main(4, argvv);
     }
     return 2;
 }
