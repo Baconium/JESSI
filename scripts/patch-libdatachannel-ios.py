@@ -42,7 +42,7 @@ def replace_once(path, old, new):
 # SLF4J API to this nested binding on iOS, so avoid this runtime dependency.
 replace_once(
     "src/main/java/tel/schich/libdatachannel/Platform.java",
-    "import org.slf4j.Logger;\\nimport org.slf4j.LoggerFactory;",
+    "import org.slf4j.Logger;\nimport org.slf4j.LoggerFactory;",
     "import java.util.logging.Logger;"
 )
 replace_once(
@@ -52,7 +52,7 @@ replace_once(
 )
 replace_once(
     "src/main/java/tel/schich/libdatachannel/LibDataChannel.java",
-    "import org.slf4j.Logger;\\nimport org.slf4j.LoggerFactory;",
+    "import org.slf4j.Logger;\nimport org.slf4j.LoggerFactory;",
     "import java.util.logging.Logger;"
 )
 replace_once(
