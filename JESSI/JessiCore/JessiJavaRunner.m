@@ -1845,7 +1845,7 @@ int jessi_server_main(int argc, char *argv[]) {
             jargv[idx++] = xms.UTF8String;
 
             unsigned long long physicalRAMMB = (unsigned long long)([NSProcessInfo processInfo].physicalMemory / (1024ULL * 1024ULL));
-            fprintf(stderr, "[JESSI Memory] iOS physical RAM=%llu MiB; Java heap Xmx=%ld MiB, Xms=%ld MiB. JVM/JNI/native allocations are additional.\\n",
+            fprintf(stderr, "[JESSI Memory] iOS physical RAM=%llu MiB; Java heap Xmx=%ld MiB, Xms=%ld MiB. JVM/JNI/native allocations are additional.\n",
                     physicalRAMMB, (long)heapMB, (long)initialHeapMB);
 
             // JESSI runs on iOS, but the bundled JVM reports "Mac OS X".
