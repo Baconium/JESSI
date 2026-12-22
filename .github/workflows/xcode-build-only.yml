@@ -153,8 +153,15 @@ jobs:
           javap -classpath "$JAR_PATH" -c -p tel.schich.libdatachannel.LibDataChannelArchDetect | grep -F 'LibDataChannel.initialize'
           javap -classpath "$JAR_PATH" tel.schich.libdatachannel.Platform | grep -F 'isIOS'
           javap -classpath "$JAR_PATH" -c -p tel.schich.libdatachannel.LibDataChannel | grep -F 'java/lang/System.load'
-          javap -classpath "$JAR_PATH" -verbose tel.schich.libdatachannel.LibDataChannel | grep -F 'Successfully loaded iOS libdatachannel native framework'
-          echo "Verified patched Java JAR and runtime load diagnostics: $JAR_PATH"
+          javap -classpath "$JAR_PATH" -c -p tel.schich.libdatachannel.LibDataChannel | sed -n '/static {};/,/^$/p' | grep -F 'initialize:()V'
+          javap -classpath "$JAR_PATH" -verbose tel.schich.libdatachannel.LibDataChannel | grep -F 'Forcing early iOS native initialization'
+          javap -classpath "$JAR_PATH" -verbose tel.schich.libdatachannel.LibDataChannel | grep -F 'System.load returned successfully'
+          grep -F 'heapMB = MIN(2048, MAX(512, heapMB));' JESSI/JessiCore/JessiJavaRunner.m
+          grep -F 'heapMaxMB = isIOSDevice ? min(2048, max(512, totalMB / 3))' JESSI/SwiftUI/SettingsView.swift
+          grep -F 'jargv[idx++] = "-Dos.name=iOS";' JESSI/JessiCore/JessiJavaRunner.m
+          grep -F 'jessi_start_memory_watchdog' JESSI/JessiCore/JessiJavaRunner.m
+          grep -F 'if (flagNettyNoNative || !jessi_is_running_on_macos())' JESSI/JessiCore/JessiJavaRunner.m
+          echo "Verified eager iOS native initialization, 2 GiB heap ceiling, OSHI/JNA handling and memory diagnostics: $JAR_PATH"
 
       - name: Build iOS JNI static XCFramework
         run: |
@@ -233,6 +240,8 @@ jobs:
           xcrun nm -g "JESSI/Native/LibDataChannelJava.xcframework/ios-arm64/libLibDataChannelJava.a" | grep -Ei 'JNI_OnLoad|Java_tel_schich_libdatachannel_LibDataChannel_'
           echo "JNI symbols in the actual worker process framework:"
           xcrun nm -g "$WORKER_CORE_BINARY" | grep -Ei 'JNI_OnLoad|Java_tel_schich_libdatachannel_LibDataChannel_'
+          strings "$WORKER_CORE_BINARY" | grep -F '[JESSI NetherNet JNI] JNI_OnLoad invoked'
+          strings "$WORKER_CORE_BINARY" | grep -F 'rtcPreload completed; JNI_OnLoad successful'
 
       - name: Verify unsigned JESSI app package
         shell: bash
