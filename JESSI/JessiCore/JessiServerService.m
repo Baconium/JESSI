@@ -12,6 +12,9 @@ static const UIBackgroundTaskIdentifier UIBackgroundTaskInvalid = -1;
 #import <UIKit/UIKit.h>
 #endif
 #import <sys/socket.h>
+#import <sys/wait.h>
+#import <errno.h>
+#import <string.h>
 #import <netinet/in.h>
 #import <sys/time.h>
 #import <unistd.h>
@@ -937,21 +940,29 @@ static BOOL jessi_read_all(int fd, void *buf, size_t len) {
                     NSString *pidText = [NSString stringWithFormat:@"%d\n", (int)pid];
                     [pidText writeToFile:pidPath atomically:YES encoding:NSUTF8StringEncoding error:nil];
 
-                    int status;
-                    waitpid(pid, &status, 0);
+                    int status = 0;
+                    pid_t waited = -1;
+                    do {
+                        waited = waitpid(pid, &status, 0);
+                    } while (waited < 0 && errno == EINTR);
 
                     [[NSFileManager defaultManager] removeItemAtPath:pidPath error:nil];
 
-                    if (WIFEXITED(status)) {
+                    if (waited < 0) {
+                        code = 252;
+                        [self emitConsole:[NSString stringWithFormat:@"\n[JESSI Process] waitpid failed: errno=%d (%s)\n", errno, strerror(errno)]];
+                    } else if (WIFEXITED(status)) {
                         code = WEXITSTATUS(status);
+                        [self emitConsole:[NSString stringWithFormat:@"\n[JESSI Process] JVM child exited normally: code=%d raw_status=0x%x\n", code, status]];
                     } else {
                         code = 252;
                         if (WIFSIGNALED(status)) {
-                            [self emitConsole:[NSString stringWithFormat:@"\nJVM process terminated by signal: %d\n", WTERMSIG(status)]];
+                            int signalNumber = WTERMSIG(status);
+                            [self emitConsole:[NSString stringWithFormat:@"\n[JESSI Process] JVM child killed by signal=%d (%s), raw_status=0x%x\n", signalNumber, strsignal(signalNumber), status]];
                         } else if (WIFSTOPPED(status)) {
-                            [self emitConsole:[NSString stringWithFormat:@"\nJVM process stopped by signal: %d\n", WSTOPSIG(status)]];
+                            [self emitConsole:[NSString stringWithFormat:@"\n[JESSI Process] JVM process stopped by signal: %d\n", WSTOPSIG(status)]];
                         } else {
-                            [self emitConsole:[NSString stringWithFormat:@"\nJVM process ended with wait status: %d\n", status]];
+                            [self emitConsole:[NSString stringWithFormat:@"\n[JESSI Process] JVM process ended with wait status: 0x%x\n", status]];
                         }
                     }
                 } else {
