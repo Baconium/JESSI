@@ -104,6 +104,48 @@ static void *hook_dyld_dlopen(void *apis, const char *path, int mode) {
 
 static void do_nothing(void) {}
 
+/*
+ * libjli resolves the process entry point through dlsym(RTLD_DEFAULT, "main")
+ * when it prepares its in-process launcher. App extensions normally expose
+ * NSExtensionMain instead, so provide the same JLI hand-off used by the
+ * containing JESSI app.
+ */
+int jessi_server_main(int argc, char *argv[]);
+int jessi_tool_main(int argc, char *argv[]);
+
+__attribute__((visibility("default"), used))
+int main(int argc, char *argv[]) {
+    const char *launched = getenv("JESSI_LAUNCHED_BY_JLI");
+    if (!launched || !*launched) return 0;
+
+    const char *mode = getenv("JESSI_MODE");
+    if (mode && strcmp(mode, "tool") == 0) {
+        const char *jar = getenv("JESSI_TOOL_JAR");
+        const char *ver = getenv("JESSI_TOOL_JAVA_VERSION");
+        const char *wd = getenv("JESSI_TOOL_WORKDIR");
+        const char *argsPath = getenv("JESSI_TOOL_ARGS_PATH");
+        if (jar && ver && wd) {
+            char *argvv[] = {
+                (char *)"--tool", (char *)jar, (char *)ver, (char *)wd,
+                (char *)(argsPath ? argsPath : ""), NULL
+            };
+            return jessi_tool_main(argsPath ? 5 : 4, argvv);
+        }
+        return 2;
+    }
+
+    const char *jar = getenv("JESSI_SERVER_JAR");
+    const char *ver = getenv("JESSI_SERVER_JAVA_VERSION");
+    const char *wd = getenv("JESSI_SERVER_WORKDIR");
+    if (jar && ver && wd) {
+        char *argvv[] = {
+            (char *)"--server", (char *)jar, (char *)ver, (char *)wd, NULL
+        };
+        return jessi_server_main(4, argvv);
+    }
+    return 2;
+}
+
 __attribute__((visibility("default")))
 int UIApplicationMain(int argc, char *argv[], NSString *principalClassName, NSString *delegateClassName) {
     NSLog(@"[JESSI worker] running as an app-type process; waiting for the job");
