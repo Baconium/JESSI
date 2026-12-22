@@ -1523,13 +1523,22 @@ static int jessi_spawn_external_java_args(NSArray<NSString *> *args) {
 
     int status = 0;
     int code = 252;
-    if (waitpid(pid, &status, 0) >= 0) {
-        if (WIFEXITED(status)) {
-            code = WEXITSTATUS(status);
-        } else if (WIFSIGNALED(status)) {
-            fprintf(stderr, "Java process terminated by signal: %d\n", WTERMSIG(status));
-            code = 252;
-        }
+    pid_t waited = -1;
+    do {
+        waited = waitpid(pid, &status, 0);
+    } while (waited < 0 && errno == EINTR);
+    if (waited < 0) {
+        fprintf(stderr, "[JESSI Process] waitpid failed: errno=%d (%s)\n", errno, strerror(errno));
+    } else if (WIFEXITED(status)) {
+        code = WEXITSTATUS(status);
+        fprintf(stderr, "[JESSI Process] Java child exited normally: code=%d raw_status=0x%x\n", code, status);
+    } else if (WIFSIGNALED(status)) {
+        int signalNumber = WTERMSIG(status);
+        fprintf(stderr, "[JESSI Process] Java child killed by signal=%d (%s), raw_status=0x%x\n",
+                signalNumber, strsignal(signalNumber), status);
+        code = 252;
+    } else {
+        fprintf(stderr, "[JESSI Process] Java child ended with unhandled wait status=0x%x\n", status);
     }
 
     for (int i = 0; i < argc; i++) free(argv[i]);
@@ -1848,10 +1857,15 @@ int jessi_server_main(int argc, char *argv[]) {
             fprintf(stderr, "[JESSI Memory] iOS physical RAM=%llu MiB; Java heap Xmx=%ld MiB, Xms=%ld MiB. JVM/JNI/native allocations are additional.\n",
                     physicalRAMMB, (long)heapMB, (long)initialHeapMB);
 
-            // JESSI runs on iOS, but the bundled JVM reports "Mac OS X".
-            // OSHI interprets that as macOS and attempts to load macOS-only JNA code.
-            jargv[idx++] = "-Dos.name=iOS";
+            // Keep the bundled JVM's macOS-compatible os.name. OSHI 6.9.0 does not
+            // recognize "iOS" and throws UnsupportedOperationException during crash-report
+            // collection. Its macOS/JNA native probe may fail on iOS, but Minecraft catches
+            // those optional SystemReport failures; pretending to be an unknown OS is worse.
             jargv[idx++] = "-Dlibdatachannel.ios=true";
+            // Bound major non-heap pools to leave room for JNI, Netty and iOS overhead.
+            jargv[idx++] = "-XX:MaxMetaspaceSize=384m";
+            jargv[idx++] = "-XX:ReservedCodeCacheSize=128m";
+            jargv[idx++] = "-XX:MaxDirectMemorySize=256m";
             NSString *libDataChannelBootArg = jessi_libdatachannel_bootclasspath_arg();
             NSString *libDataChannelNativeArg = jessi_libdatachannel_native_library_arg();
             if (!jessi_is_running_on_macos() && (!libDataChannelBootArg || !libDataChannelNativeArg)) {
@@ -2003,12 +2017,25 @@ int jessi_spawn_tool(int argc, char *argv[]) {
     
     int code = 0;
     if (ret == 0) {
-        int status;
-        waitpid(pid, &status, 0);
-        if (WIFEXITED(status)) {
+        int status = 0;
+        pid_t waited = -1;
+        do {
+            waited = waitpid(pid, &status, 0);
+        } while (waited < 0 && errno == EINTR);
+        if (waited < 0) {
+            code = 252;
+            fprintf(stderr, "[JESSI Process] waitpid failed: errno=%d (%s)\n", errno, strerror(errno));
+        } else if (WIFEXITED(status)) {
             code = WEXITSTATUS(status);
+            fprintf(stderr, "[JESSI Process] JVM worker exited normally: code=%d raw_status=0x%x\n", code, status);
+        } else if (WIFSIGNALED(status)) {
+            int signalNumber = WTERMSIG(status);
+            code = 252;
+            fprintf(stderr, "[JESSI Process] JVM worker killed by signal=%d (%s), raw_status=0x%x\n",
+                    signalNumber, strsignal(signalNumber), status);
         } else {
             code = 252;
+            fprintf(stderr, "[JESSI Process] JVM worker ended with unhandled wait status=0x%x\n", status);
         }
     } else {
         code = 253;
