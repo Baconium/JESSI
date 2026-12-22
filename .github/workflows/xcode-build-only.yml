@@ -161,6 +161,12 @@ jobs:
           grep -F 'jargv[idx++] = "-Dos.name=iOS";' JESSI/JessiCore/JessiJavaRunner.m
           grep -F 'jargv[idx++] = "-DgeyserTransport=nethernet";' JESSI/JessiCore/JessiJavaRunner.m
           grep -F 'jessi_start_memory_watchdog' JESSI/JessiCore/JessiJavaRunner.m
+          grep -F 'os_proc_available_memory()' JESSI/JessiCore/JessiJavaRunner.m
+          grep -F 'iOS memory-pressure event' JESSI/JessiCore/JessiJavaRunner.m
+          grep -F 'jargv[idx++] = "-Djna.nosys=true";' JESSI/JessiCore/JessiJavaRunner.m
+          grep -F 'jargv[idx++] = "-XX:ActiveProcessorCount=2";' JESSI/JessiCore/JessiJavaRunner.m
+          grep -F 'jargv[idx++] = "-Xss512k";' JESSI/JessiCore/JessiJavaRunner.m
+          grep -F 'jargv[idx++] = "-XX:ReservedCodeCacheSize=64m";' JESSI/JessiCore/JessiJavaRunner.m
           grep -F 'if (flagNettyNoNative || !jessi_is_running_on_macos())' JESSI/JessiCore/JessiJavaRunner.m
           echo "Verified eager iOS native initialization, 2 GiB heap ceiling, OSHI/JNA handling and memory diagnostics: $JAR_PATH"
 
