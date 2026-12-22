@@ -65,6 +65,16 @@ jobs:
       - name: Verify Xcode
         run: xcodebuild -version
 
+      - name: Set up Rust for iOS NetherNet probe
+        if: matrix.runner-name == 'macos-15-arm64'
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+
+      - name: Cross-compile pure-Rust WebRTC backend for iOS
+        if: matrix.runner-name == 'macos-15-arm64'
+        run: cargo build --manifest-path Native/NetherNetRust/Cargo.toml --release --target aarch64-apple-ios
+
       - name: Set up Go for embedded FRP client
         uses: actions/setup-go@v5
         with:
