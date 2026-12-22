@@ -149,6 +149,8 @@ jobs:
           test -s "$JAR_PATH"
           jar tf "$JAR_PATH" | grep -Fx 'tel/schich/libdatachannel/Platform.class'
           jar tf "$JAR_PATH" | grep -Fx 'tel/schich/libdatachannel/LibDataChannel.class'
+          jar tf "$JAR_PATH" | grep -Fx 'tel/schich/libdatachannel/LibDataChannelArchDetect.class'
+          javap -classpath "$JAR_PATH" -c -p tel.schich.libdatachannel.LibDataChannelArchDetect | grep -F 'LibDataChannel.initialize'
           javap -classpath "$JAR_PATH" tel.schich.libdatachannel.Platform | grep -F 'isIOS'
           javap -classpath "$JAR_PATH" -c -p tel.schich.libdatachannel.LibDataChannel | grep -F 'java/lang/System.load'
           javap -classpath "$JAR_PATH" -verbose tel.schich.libdatachannel.LibDataChannel | grep -F 'Successfully loaded iOS libdatachannel native framework'
@@ -197,6 +199,7 @@ jobs:
           cp "$PATCHED_JAR" "$WORKER_DIR/LibDataChannelJava-iOS.jar"
           jar tf "$WORKER_DIR/LibDataChannelJava-iOS.jar" | grep -Fx 'tel/schich/libdatachannel/Platform.class'
           jar tf "$WORKER_DIR/LibDataChannelJava-iOS.jar" | grep -Fx 'tel/schich/libdatachannel/LibDataChannel.class'
+          jar tf "$WORKER_DIR/LibDataChannelJava-iOS.jar" | grep -Fx 'tel/schich/libdatachannel/LibDataChannelArchDetect.class'
           javap -classpath "$WORKER_DIR/LibDataChannelJava-iOS.jar" tel.schich.libdatachannel.Platform | grep -F 'isIOS'
           javap -classpath "$WORKER_DIR/LibDataChannelJava-iOS.jar" -c -p tel.schich.libdatachannel.LibDataChannel | grep -F 'java/lang/System.load'
           echo "Patched Java classes packaged: $WORKER_DIR/LibDataChannelJava-iOS.jar"
