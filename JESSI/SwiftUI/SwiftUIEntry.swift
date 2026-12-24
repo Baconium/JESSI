@@ -1,6 +1,7 @@
 import Foundation
 import SwiftUI
 import Combine
+import Darwin
 import UIKit
 import UniformTypeIdentifiers
 
@@ -34,6 +35,67 @@ struct SheetItem: Identifiable {
             UITableViewCell.appearance().layoutMargins = insets
             UITableViewCell.appearance().preservesSuperviewLayoutMargins = false
         }
+    }
+
+    @objc(runServerBackupAtPath:)
+    public nonisolated static func runServerBackup(path: String) -> Int32 {
+        let parent = getppid()
+        let server = URL(fileURLWithPath: path, isDirectory: true).standardizedFileURL
+        let root = URL(fileURLWithPath: JessiPaths.serversRoot(), isDirectory: true).standardizedFileURL
+        guard parent > 1, server.deletingLastPathComponent() == root,
+              let data = try? FileHandle.standardInput.read(upToCount: 4097), data.count <= 4096,
+              let request = try? JSONDecoder().decode(ServerBackupChildRequest.self, from: data),
+              (1...9999).contains(request.retention), request.scope != nil || request.upload != nil,
+              request.upload.map({ $0.account.id.range(of: #"^[a-f0-9]{64}$"#, options: .regularExpression) != nil }) ?? true else {
+            FileHandle.standardError.write(Data("Invalid server backup request.".utf8))
+            return 2
+        }
+
+        let progress = Progress()
+        let queue = DispatchQueue.global(qos: .utility)
+        signal(SIGTERM, SIG_IGN)
+        let termination = DispatchSource.makeSignalSource(signal: SIGTERM, queue: queue)
+        let parentExit = DispatchSource.makeProcessSource(identifier: parent, eventMask: .exit, queue: queue)
+        termination.setEventHandler { progress.cancel() }
+        parentExit.setEventHandler { progress.cancel() }
+        termination.activate()
+        parentExit.activate()
+        if getppid() != parent { progress.cancel() }
+
+        do {
+            if let scope = request.scope {
+                try ServerBackupArchive.create(for: server, scope: scope, retention: request.retention,
+                                               progress: progress, cloudAccount: request.upload?.account.id)
+            }
+        } catch {
+            termination.cancel()
+            parentExit.cancel()
+            FileHandle.standardError.write(Data(error.localizedDescription.utf8))
+            return 1
+        }
+        guard let upload = request.upload else {
+            termination.cancel()
+            parentExit.cancel()
+            return 0
+        }
+
+        _ = fcntl(3, F_SETNOSIGPIPE, 1)
+        var phase: UInt8 = 1
+        _ = Darwin.write(3, &phase, 1)
+        Task.detached(priority: .utility) {
+            let code: Int32
+            do {
+                try await upload.run(for: server, progress: progress)
+                code = 0
+            } catch {
+                FileHandle.standardError.write(Data(error.localizedDescription.utf8))
+                code = ServerBackupChildRequest.uploadFailed
+            }
+            termination.cancel()
+            parentExit.cancel()
+            exit(code)
+        }
+        dispatchMain()
     }
 
     @objc public static func makeRootTabViewController() -> UIViewController {

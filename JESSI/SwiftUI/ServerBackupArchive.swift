@@ -82,13 +82,49 @@ nonisolated enum ServerBackupArchive {
         }.sorted { $0.timestamp > $1.timestamp }
     }
 
-    static func prune(for server: URL, keeping limit: Int) throws {
-        for backup in try list(for: server).dropFirst(limit) {
-            try fm.removeItem(at: backup.url)
+    private static func uploadRecord(for backup: URL) -> URL {
+        backup.deletingLastPathComponent().appendingPathComponent("." + backup.lastPathComponent + ".upload")
+    }
+
+    static func cloudRecord(for backup: ServerBackup) throws -> ServerBackupUpload? {
+        let record = uploadRecord(for: backup.url)
+        guard try type(of: record) == .typeRegular else { return nil }
+        return try JSONDecoder().decode(ServerBackupUpload.self, from: Data(contentsOf: record))
+    }
+
+    static func pendingUploads(for server: URL) throws -> [(ServerBackup, ServerBackupUpload)] {
+        try list(for: server).reversed().compactMap { backup in
+            guard let upload = try cloudRecord(for: backup), upload.uploaded != true else { return nil }
+            return (backup, upload)
         }
     }
 
-    static func create(for server: URL, scope: ServerBackupScope, retention: Int, progress: Progress) throws {
+    static func confirmUpload(of backup: ServerBackup, record: ServerBackupUpload) throws {
+        var confirmed = record
+        confirmed.uploaded = true
+        try JSONEncoder().encode(confirmed).write(to: uploadRecord(for: backup.url), options: .atomic)
+    }
+
+    static func prune(for server: URL, keeping limit: Int) throws {
+        let eligible = try list(for: server).filter { backup in
+            guard let record = try cloudRecord(for: backup) else { return true }
+            return record.uploaded == true
+        }
+        for backup in eligible.dropFirst(limit) {
+            try fm.removeItem(at: backup.url)
+            let record = uploadRecord(for: backup.url)
+            if try type(of: record) != nil { try fm.removeItem(at: record) }
+        }
+    }
+
+    private static func recordUpload(backup: URL, account: String) throws {
+        let id = UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "")
+        try JSONEncoder().encode(ServerBackupUpload(account: account, id: id))
+            .write(to: uploadRecord(for: backup), options: .atomic)
+    }
+
+    static func create(for server: URL, scope: ServerBackupScope, retention: Int, progress: Progress,
+                       cloudAccount: String? = nil) throws {
         try checkCancellation(progress)
         let original = try folderIdentity(server)
         let directory = try prepareDirectory(for: server)
@@ -109,17 +145,37 @@ nonisolated enum ServerBackupArchive {
             let compressed = work.appendingPathComponent("snapshot.xz")
             try transferXZ(from: payload, to: compressed, operation: COMPRESSION_STREAM_ENCODE, progress: progress)
 
-            let digest = try hashFile(compressed, progress: progress)
+            let digest = Data(try hashFile(compressed, progress: progress))
+            let fingerprint = directory.appendingPathComponent(".last-snapshot")
             let last = try list(for: server).first
-            let previousDigest = try last.map { try hashFile($0.url, progress: progress) }
+            let previousDigest: Data?
+            if let last { previousDigest = Data(try hashFile(last.url, progress: progress)) }
+            else {
+                let keyedDigest = cloudAccount.map { Data($0.utf8) + digest }
+                previousDigest = keyedDigest.flatMap { saved in
+                    saved == (try? Data(contentsOf: fingerprint)) ? digest : nil
+                }
+            }
             try checkCancellation(progress)
             guard try folderIdentity(server) == original else { throw failure("The server folder changed during backup.") }
             if digest != previousDigest {
                 let destination = try availableBackupURL(in: directory)
                 try checkCancellation(progress)
-                try fm.moveItem(at: compressed, to: destination)
+                let record = uploadRecord(for: destination)
+                if let cloudAccount { try recordUpload(backup: destination, account: cloudAccount) }
+                do { try fm.moveItem(at: compressed, to: destination) }
+                catch {
+                    if cloudAccount != nil { try? fm.removeItem(at: record) }
+                    throw error
+                }
+            } else if let cloudAccount, let last, try cloudRecord(for: last) == nil {
+                try recordUpload(backup: last.url, account: cloudAccount)
             }
-            try prune(for: server, keeping: retention)
+            if let cloudAccount {
+                try (Data(cloudAccount.utf8) + digest).write(to: fingerprint, options: .atomic)
+            } else {
+                try prune(for: server, keeping: retention)
+            }
         }
     }
 
@@ -132,7 +188,7 @@ nonisolated enum ServerBackupArchive {
         while true {
             let date = formatter.string(from: Date(timeIntervalSince1970: TimeInterval(timestamp)))
             let url = directory.appendingPathComponent("\(date) - [\(timestamp)].xz")
-            if try type(of: url) == nil { return url }
+            if try type(of: url) == nil, try type(of: uploadRecord(for: url)) == nil { return url }
             timestamp += 1
         }
     }
@@ -179,7 +235,7 @@ nonisolated enum ServerBackupArchive {
             }
             if try type(of: destination) != nil { try fm.removeItem(at: destination) }
         }
-        throw failure("Couldn’t verify \(path) after five attempts. Backup canceled.")
+        throw failure("Failed to verify \(path) after five attempts. Backup canceled.")
     }
 
     private static func hashFile(_ url: URL, progress: Progress) throws -> SHA256.Digest {
@@ -200,15 +256,19 @@ nonisolated enum ServerBackupArchive {
     }
 
     static func restore(_ backup: ServerBackup, to server: URL) throws {
-        let original = try folderIdentity(server)
         guard try list(for: server).contains(where: { $0.id == backup.id }) else {
             throw failure("This backup is no longer available.")
         }
+        try restore(archiveAt: backup.url, to: server)
+    }
 
+    static func restore(archiveAt source: URL, to server: URL) throws {
+        let original = try folderIdentity(server)
+        _ = try prepareDirectory(for: server)
         let documents = server.deletingLastPathComponent().deletingLastPathComponent()
         try withWorkspace(in: documents) { work in
             let payload = work.appendingPathComponent("restore.zip")
-            try transferXZ(from: backup.url, to: payload, operation: COMPRESSION_STREAM_DECODE)
+            try transferXZ(from: source, to: payload, operation: COMPRESSION_STREAM_DECODE)
             let extracted = work.appendingPathComponent("extracted", isDirectory: true)
             try fm.createDirectory(at: extracted, withIntermediateDirectories: false)
             let manifest = try extractArchive(at: payload, to: extracted)
@@ -257,7 +317,7 @@ nonisolated enum ServerBackupArchive {
                                          modificationDate: archiveDate) { _, _ in destination }
                 case .typeRegular:
                     guard let size = attributes[.size] as? NSNumber else {
-                        throw failure("Couldn’t read the size of \(path).")
+                        throw failure("Failed to read the size of \(path).")
                     }
                     let input = try FileHandle(forReadingFrom: item)
                     defer { try? input.close() }
@@ -479,7 +539,7 @@ nonisolated enum ServerBackupArchive {
                                    progress: Progress? = nil) throws {
         let input = try FileHandle(forReadingFrom: source)
         defer { try? input.close() }
-        guard fm.createFile(atPath: destination.path, contents: nil) else { throw failure("Could not create the archive file.") }
+        guard fm.createFile(atPath: destination.path, contents: nil) else { throw failure("Failed to create the archive file.") }
         let output = try FileHandle(forWritingTo: destination)
         defer { try? output.close() }
 
@@ -488,7 +548,7 @@ nonisolated enum ServerBackupArchive {
         defer { buffer.deallocate() }
         var stream = compression_stream(dst_ptr: buffer, dst_size: 0, src_ptr: UnsafePointer(buffer), src_size: 0, state: nil)
         guard compression_stream_init(&stream, operation, COMPRESSION_LZMA) == COMPRESSION_STATUS_OK else {
-            throw failure("Could not initialize XZ compression.")
+            throw failure("Failed to initialize XZ compression.")
         }
         defer { compression_stream_destroy(&stream) }
         while true {
@@ -511,7 +571,7 @@ nonisolated enum ServerBackupArchive {
                         return true
                     }
                     guard status == COMPRESSION_STATUS_OK, written > 0 || stream.src_size < remaining else {
-                        throw failure("The XZ archive could not be processed.")
+                        throw failure("The XZ archive failed to processed.")
                     }
                 } while stream.src_size > 0 || chunk.isEmpty
                 return false

@@ -7,6 +7,7 @@
 #import <stdlib.h>
 
 #import "JessiAppDelegate.h"
+#import "JESSI-Swift.h"
 
 int jessi_server_main(int argc, char *argv[]);
 int jessi_tool_main(int argc, char *argv[]);
@@ -65,6 +66,14 @@ __attribute__((visibility("default"))) int main(int argc, char *argv[]) {
     static BOOL s_appLaunched = NO;
 
     BOOL isMainThread = pthread_main_np() != 0;
+
+    if (argc == 3 && streq(argv[1], "--server-backup")) {
+        @autoreleasepool {
+            NSString *directory = [NSString stringWithUTF8String:argv[2]];
+            if (!directory) return 2;
+            return [JessiSwiftUIEntry runServerBackupAtPath:directory];
+        }
+    }
 
     if (argc > 1 && argv[1] && streq(argv[1], "--server")) {
         return jessi_server_main(argc - 1, argv + 1);

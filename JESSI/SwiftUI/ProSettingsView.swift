@@ -2,7 +2,7 @@ import SwiftUI
 import Combine
 import Security
 
-private func proBaseURL(_ value: String) -> URL? {
+nonisolated func proBaseURL(_ value: String) -> URL? {
     let text = value.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !text.contains("\\"), !text.unicodeScalars.contains(where: { CharacterSet.whitespacesAndNewlines.contains($0) || CharacterSet.controlCharacters.contains($0) }),
           var parts = URLComponents(string: text), parts.scheme?.lowercased() == "https",
@@ -24,12 +24,14 @@ private func proBaseURL(_ value: String) -> URL? {
     return parts.url
 }
 
-private struct ProSession: Codable {
+nonisolated struct ProSession: Codable, Equatable, Sendable {
     let server: String
     let token: String
+    var email: String?
+    var backupKey: Data?
 }
 
-private enum ProKeychain {
+enum ProKeychain {
     static let query: [String: Any] = [
         kSecClass as String: kSecClassGenericPassword,
         kSecAttrService as String: "dev.jessi.pro.session",
@@ -95,7 +97,7 @@ private enum ProKeychain {
     }
 }
 
-private final class ProRedirectBlocker: NSObject, URLSessionTaskDelegate {
+nonisolated final class ProRedirectBlocker: NSObject, URLSessionTaskDelegate {
     func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
                     newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
         completionHandler(nil)
@@ -231,7 +233,8 @@ private final class ProSettingsModel: ObservableObject {
             return
         }
         guard !email.isEmpty, !password.isEmpty else { message = "Enter your email and password."; return }
-        let body = try? JSONSerialization.data(withJSONObject: ["email": email, "password": password])
+        let submittedPassword = password
+        let body = try? JSONSerialization.data(withJSONObject: ["email": email, "password": submittedPassword])
         password = ""
         guard let body = body else { message = "Unable to prepare sign-in."; return }
         let base = url.absoluteString
@@ -240,7 +243,8 @@ private final class ProSettingsModel: ObservableObject {
             do {
                 let login = try JSONDecoder().decode(ProLogin.self, from: result.get())
                 guard !login.token.isEmpty else { throw self.error("The server returned an empty token.") }
-                let saved = ProSession(server: base, token: login.token)
+                let key = try? ServerBackupCipher.passwordKey(submittedPassword, email: login.email)
+                let saved = ProSession(server: base, token: login.token, email: login.email, backupKey: key)
                 do {
                     try ProKeychain.save(saved)
                 } catch {
@@ -459,7 +463,7 @@ private struct DeviceNameSection: View {
     let domain: String
 
     var body: some View {
-        Section(header: Text("Server name"), footer: Text("3-32 characters. Name will be reserved until you change it.")) {
+        Section(header: Text("Server name")) {
             HStack {
                 TextField("Server name", text: $model.requestedName, onEditingChanged: { editing in
                     if editing { model.nameError = nil }
@@ -844,7 +848,7 @@ struct ProGameLinks: View {
 private struct ProTunnelControls: View {
     @ObservedObject private var tunnel = ProTunnel.shared
     var body: some View {
-        Section(header: Text("Public IPv4 tunnel"), footer: Text("Leave unused ports blank. Mods may need their own public ports.")) {
+        Section(header: Text("Public IPv4 tunnel")) {
             if tunnel.selected {
                 ForEach(0..<5, id: \.self) { index in
                     HStack {

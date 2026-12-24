@@ -72,8 +72,12 @@ final class JessiChildProcess {
         let process = JessiChildProcess(pid: pid, logURL: logURL)
         DispatchQueue.global(qos: .utility).async {
             var status: Int32 = 0
-            while waitpid(pid, &status, 0) == -1 && errno == EINTR {}
-            let code = status & 0x7f == 0 ? (status >> 8) & 0xff : 128 + (status & 0x7f)
+            var waited: pid_t
+            repeat { waited = waitpid(pid, &status, 0) } while waited == -1 && errno == EINTR
+            let code: Int32
+            if waited != pid { code = 255 }
+            else if status & 0x7f == 0 { code = (status >> 8) & 0xff }
+            else { code = 128 + (status & 0x7f) }
             DispatchQueue.main.async {
                 process.exited = true
                 onExit(code)

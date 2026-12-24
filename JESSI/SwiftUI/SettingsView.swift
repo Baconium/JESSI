@@ -81,6 +81,33 @@ final class keepalivemgr: NSObject, CLLocationManagerDelegate {
         return saved == .trollstore && !jessi_has_trollstore_privileges() ? .audio : saved
     }
 
+    var usesChildForBackups: Bool {
+        guard method == .trollstore, JessiChildProcess.isSupported else { return false }
+        let settings = JessiSettings.shared()
+        return settings.runInBackground && !settings.disableSeparateJVMProcessOnTrollStore
+    }
+
+    func prepareForBackupWork() {
+        guard UserDefaults.standard.bool(forKey: Self.enabledkey) else { return }
+        if method == .audio || usesaudiofallback {
+            restoreAudio()
+        } else if method == .location, !isrunning {
+            start()
+        }
+    }
+
+    var keepsAppRunningInBackground: Bool {
+        guard UserDefaults.standard.bool(forKey: Self.enabledkey) else { return false }
+        switch method {
+        case .audio:
+            return audioplayer?.isPlaying == true
+        case .location:
+            return usesaudiofallback ? audioplayer?.isPlaying == true : isrunning
+        case .trollstore:
+            return false
+        }
+    }
+
     func setmethod(raw: String) {
         let resolved = keepalivemethod(rawValue: raw) ?? .audio
         UserDefaults.standard.set(resolved.rawValue, forKey: Self.methodkey)
