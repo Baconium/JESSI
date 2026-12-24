@@ -88,6 +88,7 @@ JESSI is still being actively developed, and plenty of more features will come. 
 - Ability to run minecraft servers (duh)
 - Built in JVM downloader, pick between Java 8, 17, 21, or 25 (or download all of them!)
 - Automatic JIT enabler (iOS 17.4+)
+- Automatic server backups
 - Server memory allocation slider
 - Easy to use server creator, with support for several server softwares
 - A file manager that allows you to easily manage several servers
@@ -99,7 +100,7 @@ JESSI is still being actively developed, and plenty of more features will come. 
 
 ## JESSI Pro
 
-JESSI Pro is currently in beta, though it should be fully released s0n™. JESSI Pro serves as a way for me to make at least some money from all the work I've put in on making JESSI, though this does **not** mean that the majority of new features will be locked behind JESSI Pro. The only features that will require JESSI Pro are features that cost me money to maintain. JESSI Pro's backend is also fully open source, and you are more than welcome to self host it for free if you wish. **JESSI will always remain as primarily free. You are not required to purchase JESSI Pro.** (While in beta, JESSI Pro isn't purchaseable anyways. It also will not be a subscription service.)
+JESSI Pro is currently in beta, though it should be fully released s0n™. JESSI Pro serves as a way for me to make at least some money from all the work I've put in on making JESSI, though this does **not** mean that the majority of new features will be locked behind JESSI Pro. The only features that will require JESSI Pro are features that cost me money to maintain. JESSI Pro's backend is also [fully open source](https://github.com/Baconium/JESSI-Pro), and you are more than welcome to self host it for free if you wish. **JESSI will always remain as primarily free. You are not required to purchase JESSI Pro.** (While in beta, JESSI Pro isn't purchaseable anyways. It also will not be a subscription service.)
 
 As for using JESSI Pro's features, there are currently two, tunnelling (similar to playit, slightly better though) and cloud server backups. Tunnelling through JESSI Pro is inherently more streamlined than tunnelling through playit, as I control both the tunnelling client *and* backend rather than just the client. By default, JESSI Pro will always use the relay, though if the "Always use relay" option is disabled in settings, it will automatically set up the fastest connection between JESSI and Minecraft. **Only disable always use relay if you are okay with whoever connects to your server seeing your IP.** You can also open up to 5 ports for any mods that require extra ports to be open, such as Geyser or Simple Voice Chat. For Minecraft 1.3 and later, you only need your JESSI Pro server address, for 1.2.x and earlier, you will also need the port (shown automatically).
 
