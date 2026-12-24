@@ -351,7 +351,7 @@ static BOOL jessi_looks_like_jessi_java(NSString *cmd) {
 @property (nonatomic, strong) dispatch_queue_t runQueue;
 @property (nonatomic, strong) dispatch_queue_t logQueue;
 @property (nonatomic, strong) dispatch_source_t logTimer;
-@property (nonatomic, copy) NSString *activeServerDir;
+@property (nonatomic, copy, nullable) NSString *activeServerDir;
 @property (nonatomic, copy) NSString *activeRconPassword;
 @property (nonatomic) int activeRconPort;
 @property (nonatomic) UIBackgroundTaskIdentifier bgTask;
@@ -440,12 +440,12 @@ static BOOL jessi_looks_like_jessi_java(NSString *cmd) {
             BOOL cancelled = !strongSelf.waitingForPorts;
             strongSelf.waitingForPorts = NO;
             if (cancelled) {
-                [strongSelf finishServerRunWithCode:0];
+                [strongSelf finishServerRunWithCode:0 serverDirectory:nil];
             } else if (busy.count > 0) {
                 [strongSelf emitConsole:[NSString stringWithFormat:@"%@ %@ still in use. Close whatever is using %@ (or restart the device) and try again.\n",
                                          busy.count == 1 ? @"Port" : @"Ports", [[busy valueForKey:@"stringValue"] componentsJoinedByString:@" and "],
                                          busy.count == 1 ? @"it" : @"them"]];
-                [strongSelf finishServerRunWithCode:1];
+                [strongSelf finishServerRunWithCode:1 serverDirectory:nil];
             } else {
                 [strongSelf runInWorker:job];
             }
@@ -471,7 +471,7 @@ static BOOL jessi_looks_like_jessi_java(NSString *cmd) {
         if (code == 240 && problem && [strongSelf.delegate respondsToSelector:@selector(serverServiceDidFailToEnableJIT:)]) {
             [strongSelf.delegate serverServiceDidFailToEnableJIT:problem];
         }
-        [strongSelf finishServerRunWithCode:code];
+        [strongSelf finishServerRunWithCode:code serverDirectory:job[@"dir"]];
     }];
     weakWorker = worker;
     self.activeWorker = worker;
@@ -867,7 +867,7 @@ static BOOL jessi_read_all(int fd, void *buf, size_t len) {
 
     [self emitConsole:[NSString stringWithFormat:@"Jar: %@\nWorking dir: %@\n", jar.lastPathComponent, dir]];
 
-    dispatch_async(dispatch_get_main_queue(), ^{ [self.delegate serverServiceDidChangeRunning:YES]; });
+    dispatch_async(dispatch_get_main_queue(), ^{ [self.delegate serverServiceDidChangeRunning:YES stoppedServerDirectory:nil]; });
 
     [self startTailingLatestLogInDir:dir];
 
@@ -963,7 +963,7 @@ static BOOL jessi_read_all(int fd, void *buf, size_t len) {
 
         free(argv0); free(argv1); free(argv2); free(argv3);
 
-        [self finishServerRunWithCode:code];
+        [self finishServerRunWithCode:code serverDirectory:dir];
     });
 }
 
@@ -978,7 +978,7 @@ static BOOL jessi_read_all(int fd, void *buf, size_t len) {
 #endif
 }
 
-- (void)finishServerRunWithCode:(int)code {
+- (void)finishServerRunWithCode:(int)code serverDirectory:(nullable NSString *)directory {
     self.running = NO;
     g_activeGamePort = 0;
     if (self.logTimer) {
@@ -989,7 +989,7 @@ static BOOL jessi_read_all(int fd, void *buf, size_t len) {
     }
     dispatch_async(dispatch_get_main_queue(), ^{
         [self emitConsole:[NSString stringWithFormat:@"\nServer exited with code: %d\n", code]];
-        [self.delegate serverServiceDidChangeRunning:NO];
+        [self.delegate serverServiceDidChangeRunning:NO stoppedServerDirectory:code == 0 ? directory : nil];
 
 #if !(TARGET_OS_OSX && !TARGET_OS_MACCATALYST)
         if (self.bgTask != UIBackgroundTaskInvalid) {
@@ -1012,7 +1012,7 @@ static BOOL jessi_read_all(int fd, void *buf, size_t len) {
 
     [self emitConsole:[NSString stringWithFormat:@"Software: Pumpkin\nWorking dir: %@\n", dir]];
 
-    dispatch_async(dispatch_get_main_queue(), ^{ [self.delegate serverServiceDidChangeRunning:YES]; });
+    dispatch_async(dispatch_get_main_queue(), ^{ [self.delegate serverServiceDidChangeRunning:YES stoppedServerDirectory:nil]; });
 
     [self startTailingLatestLogInDir:dir];
     [self beginBackgroundTaskIfNeeded];
@@ -1025,7 +1025,7 @@ static BOOL jessi_read_all(int fd, void *buf, size_t len) {
     self.activeRunInProcess = !jessi_is_running_on_macos();
     dispatch_async(self.runQueue, ^{
         int code = [self runPumpkinLibraryAtPath:libraryPath inDir:dir];
-        [self finishServerRunWithCode:code];
+        [self finishServerRunWithCode:code serverDirectory:dir];
     });
 }
 

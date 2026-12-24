@@ -1486,16 +1486,6 @@ struct SettingsView: View {
                 #if JESSI_TUNNEL
                 ProRoutingChoice().normalizedSeparator()
                 #endif
-                Button { showProSettings = true } label: {
-                    HStack {
-                        Text("Account and port mappings")
-                        Spacer()
-                        Image(systemName: "chevron.right").foregroundColor(.secondary)
-                    }
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(PlainButtonStyle())
-                .normalizedSeparator()
             } else {
                 if playitmodel.islibrarypresent {
                     HStack {

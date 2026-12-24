@@ -6,6 +6,7 @@ import UIKit
 
 struct RootTabView: View {
     @StateObject private var tourManager = TourManager()
+    @StateObject private var launchModel = LaunchModel()
 
     init() {
         let appearance = UITabBarAppearance()
@@ -40,7 +41,7 @@ struct RootTabView: View {
                 }
 
                 NavigationView {
-                    LaunchView()
+                    LaunchView(model: launchModel)
                 }
                 .navigationViewStyle(StackNavigationViewStyle())
                 .tag(1)

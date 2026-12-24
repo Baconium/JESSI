@@ -7,6 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		EA236E11520E48DB844B73D5 /* ServerBackupsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5E83FF6089446B3AE96E235 /* ServerBackupsView.swift */; };
+		4D10754CEACB4C4E86004F8D /* ServerBackupManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B13056CA4414876BCF269FA /* ServerBackupManager.swift */; };
+		7BE03305F42C42E687B2050E /* ServerBackupArchive.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0A995B9B1FF433DA3107600 /* ServerBackupArchive.swift */; };
 		B1C0F700A1B2C3D4E5F60032 /* CreateServerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1C0F700A1B2C3D4E5F60005 /* CreateServerView.swift */; };
 		B1C0F700A1B2C3D4E5F60033 /* DoneToolbarTextField.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1C0F700A1B2C3D4E5F60006 /* DoneToolbarTextField.swift */; };
 		B1C0F700A1B2C3D4E5F60034 /* FileBrowserView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1C0F700A1B2C3D4E5F60007 /* FileBrowserView.swift */; };
@@ -147,6 +150,9 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		C5E83FF6089446B3AE96E235 /* ServerBackupsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerBackupsView.swift; sourceTree = "<group>"; };
+		2B13056CA4414876BCF269FA /* ServerBackupManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerBackupManager.swift; sourceTree = "<group>"; };
+		C0A995B9B1FF433DA3107600 /* ServerBackupArchive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerBackupArchive.swift; sourceTree = "<group>"; };
 		A6C5248F2F2873DF0030EE41 /* JESSI.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = JESSI.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B1C0F700A1B2C3D4E5F60001 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		B1C0F700A1B2C3D4E5F60004 /* Bridging.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Bridging.h; sourceTree = "<group>"; };
@@ -343,6 +349,9 @@
 				B1C0F700A1B2C3D4E5F60008 /* JessiJITCheck.h */,
 				B1C0F700A1B2C3D4E5F60009 /* JessiJITCheck.m */,
 				B1C0F700A1B2C3D4E5F6000A /* LaunchView.swift */,
+				C5E83FF6089446B3AE96E235 /* ServerBackupsView.swift */,
+				2B13056CA4414876BCF269FA /* ServerBackupManager.swift */,
+				C0A995B9B1FF433DA3107600 /* ServerBackupArchive.swift */,
 				B1C0F700A1B2C3D4E5F60281 /* JITEnabler.swift */,
 				B1C0F700A1B2C3D4E5F60282 /* JITEnablerView.swift */,
 				B1C0F700A1B2C3D4E5F60021 /* Logger.swift */,
@@ -639,6 +648,9 @@
 				B1C0F700A1B2C3D4E5F60033 /* DoneToolbarTextField.swift in Sources */,
 				B1C0F700A1B2C3D4E5F60034 /* FileBrowserView.swift in Sources */,
 				B1C0F700A1B2C3D4E5F60036 /* LaunchView.swift in Sources */,
+				EA236E11520E48DB844B73D5 /* ServerBackupsView.swift in Sources */,
+				4D10754CEACB4C4E86004F8D /* ServerBackupManager.swift in Sources */,
+				7BE03305F42C42E687B2050E /* ServerBackupArchive.swift in Sources */,
 				B1C0F700A1B2C3D4E5F60201 /* JITEnabler.swift in Sources */,
 				B1C0F700A1B2C3D4E5F60202 /* JITEnablerView.swift in Sources */,
 				B1C0F700A1B2C3D4E5F60045 /* Logger.swift in Sources */,

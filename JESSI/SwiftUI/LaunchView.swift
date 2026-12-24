@@ -80,7 +80,10 @@ final class LaunchModel: NSObject, ObservableObject {
     @Published var servers: [String] = []
     @Published var selectedServer: String = "" {
         didSet {
-            if selectedServer != oldValue { updatePropertiesManager() }
+            if selectedServer != oldValue {
+                updatePropertiesManager()
+                backups.select(selectedServerDirectory)
+            }
         }
     }
     @Published var isRunning: Bool = false
@@ -104,11 +107,34 @@ final class LaunchModel: NSObject, ObservableObject {
     private let service: JessiServerService
     private var cancellables = Set<AnyCancellable>()
     private var jvmInstaller: SettingsModel? = nil
+    let backups: ServerBackupManager
+
+    @Published private(set) var closingAfterStop = false
+
+    var backupBlocksLaunch: Bool {
+        backups.blocksServerStart(for: selectedServerDirectory)
+    }
+
+    var selectedServerDirectory: URL? {
+        guard !selectedServer.isEmpty else { return nil }
+        return URL(fileURLWithPath: service.serversRoot(), isDirectory: true)
+            .appendingPathComponent(selectedServer, isDirectory: true).standardizedFileURL
+    }
+
+    var backupLaunchInProgress: Bool {
+        isPreparingResourcePack || isEnablingJIT || isRestoringWebPage
+    }
 
     override init() {
-        self.service = JessiServerService()
+        let service = JessiServerService()
+        self.service = service
+        self.backups = ServerBackupManager(service: service)
         super.init()
         self.service.delegate = self
+        backups.launchInProgress = { [weak self] in self?.backupLaunchInProgress == true }
+        backups.$operation
+            .sink { [weak self] _ in self?.objectWillChange.send() }
+            .store(in: &cancellables)
         NotificationCenter.default.publisher(for: Notification.Name("JessiServersChanged"))
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
@@ -161,7 +187,7 @@ final class LaunchModel: NSObject, ObservableObject {
     }
 
     func startServer() {
-        guard !selectedServer.isEmpty else { return }
+        guard !selectedServer.isEmpty, !backupBlocksLaunch, !closingAfterStop else { return }
         launchAfterPreparingResourcePack { [weak self] in
             guard let self else { return }
             UIApplication.shared.isIdleTimerDisabled = true
@@ -170,7 +196,7 @@ final class LaunchModel: NSObject, ObservableObject {
     }
 
     func startServerWithJVM(_ version: String) {
-        guard !selectedServer.isEmpty else { return }
+        guard !selectedServer.isEmpty, !backupBlocksLaunch, !closingAfterStop else { return }
         launchAfterPreparingResourcePack { [weak self] in
             guard let self else { return }
             UIApplication.shared.isIdleTimerDisabled = true
@@ -244,6 +270,7 @@ final class LaunchModel: NSObject, ObservableObject {
     }
 
     func start() {
+        guard !backupBlocksLaunch, !closingAfterStop else { return }
 
         let heapMB = JessiSettings.shared().maxHeapMB
         if heapMB == 51925 {
@@ -336,10 +363,26 @@ final class LaunchModel: NSObject, ObservableObject {
 
     var stopWillCloseApp: Bool { service.stopWillCloseApp }
 
-    func stop() {
+    func stop(closeAppAfterward: Bool = false) {
+        closingAfterStop = closeAppAfterward
+        rememberStopIfServerRunsInApp()
         updateServerTunnels(false)
         UIApplication.shared.isIdleTimerDisabled = false
         service.stopServer()
+    }
+
+    private func rememberStopIfServerRunsInApp() {
+        guard service.stopWillCloseApp, let directory = service.activeServerDir else { return }
+        let server = URL(fileURLWithPath: directory, isDirectory: true).standardizedFileURL
+        backups.rememberStopBeforeAppExit(for: server)
+    }
+
+    private func finishClosingAfterStop() {
+        guard closingAfterStop else { return }
+        UIApplication.shared.perform(#selector(NSXPCConnection.suspend))
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+            exit(0)
+        }
     }
 
     func clearConsole() {
@@ -360,6 +403,9 @@ final class LaunchModel: NSObject, ObservableObject {
     func sendCommand() {
         let cmd = commandText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !cmd.isEmpty else { return }
+        if ["stop", "/stop", "minecraft:stop", "/minecraft:stop"].contains(cmd.lowercased()) {
+            rememberStopIfServerRunsInApp()
+        }
         _ = service.sendRcon(cmd)
         commandText = ""
     }
@@ -518,13 +564,20 @@ extension LaunchModel: JessiServerServiceDelegate {
         }
     }
 
-    func serverServiceDidChangeRunning(_ isRunning: Bool) {
-        DispatchQueue.main.async {
+    func serverServiceDidChangeRunning(_ isRunning: Bool, stoppedServerDirectory: String?) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
             self.isRunning = isRunning
             RelaySession.shared.setServerRunning(isRunning, serverRoot: self.propertiesManager?.serverRoot)
             self.updateServerTunnels(isRunning)
             if !isRunning {
                 UIApplication.shared.isIdleTimerDisabled = false
+                if let directory = stoppedServerDirectory {
+                    let server = URL(fileURLWithPath: directory, isDirectory: true).standardizedFileURL
+                    self.backups.backUpAfterStop(for: server) { [weak self] in self?.finishClosingAfterStop() }
+                } else {
+                    self.finishClosingAfterStop()
+                }
             }
         }
     }
@@ -994,12 +1047,12 @@ private struct EaglercraftTunnelCard: View {
                 Text("Eaglercraft").font(.headline)
                 switch cloudflare.state {
                 case .downloading(let progress):
-                    Text("Downloading Cloudflare…").foregroundColor(.secondary)
+                    Text("Downloading Cloudflare...").foregroundColor(.secondary)
                     ProgressView(value: progress).progressViewStyle(LinearProgressViewStyle())
                 case .starting:
                     HStack {
                         ProgressView()
-                        Text("Connecting…").foregroundColor(.secondary)
+                        Text("Connecting...").foregroundColor(.secondary)
                     }
                 case .online(let address):
                     if let url = URL(string: address) {
@@ -1068,9 +1121,13 @@ private struct JavaAddressCard: View {
 
 struct LaunchView: View {
     @EnvironmentObject var tourManager: TourManager
-    @StateObject private var model = LaunchModel()
-    @State private var exitAfterStopRequested = false
+    @StateObject private var model: LaunchModel
     @State private var showAdvancedSettings = false
+    @State private var backupSheet: ServerFolder?
+
+    init(model: @autoclosure @escaping () -> LaunchModel = LaunchModel()) {
+        _model = StateObject(wrappedValue: model())
+    }
 
     var body: some View {
         ScrollView {
@@ -1085,7 +1142,7 @@ struct LaunchView: View {
                         if model.servers.isEmpty {
                              Text("None").foregroundColor(.secondary)
                         } else {
-                             if model.isRunning {
+                             if model.isRunning || model.closingAfterStop {
                                  Text(model.selectedServer)
                                      .foregroundColor(.green)
                              } else {
@@ -1128,10 +1185,13 @@ struct LaunchView: View {
                             .padding(.vertical, 12)
                         }
                         .foregroundColor(.white)
-                        .background(model.isRunning || model.isPreparingResourcePack || model.isEnablingJIT || model.isRestoringWebPage
+                        .background(model.isRunning || model.backupBlocksLaunch || model.closingAfterStop
+                                    || model.isPreparingResourcePack || model.isEnablingJIT || model.isRestoringWebPage
                                     ? Color.gray.opacity(0.4) : Color.green)
                         .cornerRadius(12)
-                        .disabled(model.isRunning || model.isInstallingJVM || model.isPreparingResourcePack || model.isEnablingJIT || model.isRestoringWebPage)
+                        .disabled(model.isRunning || model.backupBlocksLaunch || model.closingAfterStop
+                                  || model.isInstallingJVM || model.isPreparingResourcePack
+                                  || model.isEnablingJIT || model.isRestoringWebPage)
 
                         Button(action: {
                             if model.stopWillCloseApp {
@@ -1148,7 +1208,7 @@ struct LaunchView: View {
                         .foregroundColor(.white)
                         .background(model.isRunning ? Color.red : Color.gray.opacity(0.35))
                         .cornerRadius(12)
-                        .disabled(!model.isRunning)
+                        .disabled(!model.isRunning || model.closingAfterStop)
                     }
                     .padding(.horizontal, 16)
                     .padding(.bottom, 16)
@@ -1268,6 +1328,18 @@ struct LaunchView: View {
         }
         .navigationTitle("Launch")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .navigationBarLeading) {
+                Button {
+                    backupSheet = ServerFolder(name: model.selectedServer)
+                } label: {
+                    Image(systemName: "folder")
+                        .foregroundColor(.green)
+                }
+                .accessibilityLabel("Backups")
+                .disabled(model.selectedServer.isEmpty)
+            }
+        }
         .hostedAlert(item: $model.activeAlert) { alert in
             switch alert {
             case .mspj(let message):
@@ -1287,8 +1359,7 @@ struct LaunchView: View {
                     title: Text("Stop server?"),
                     message: Text("Stopping the server will close JESSI. Are you sure you want to stop it?"),
                     primaryButton: .destructive(Text("Stop & Close")) {
-                        exitAfterStopRequested = true
-                        model.stop()
+                        model.stop(closeAppAfterward: true)
                     },
                     secondaryButton: .cancel(Text("Cancel"))
                 )
@@ -1363,17 +1434,14 @@ struct LaunchView: View {
                 )
             }
         }
+        .hostedSheet(item: $backupSheet) { folder in
+            if let server = model.selectedServerDirectory, server.lastPathComponent == folder.name {
+                ServerBackupsView(manager: model.backups, server: server, launch: model)
+            }
+        }
         .hostedSheet(isPresented: $showAdvancedSettings) {
             if let manager = model.propertiesManager {
                 AdvancedSettingsView(manager: manager)
-            }
-        }
-        .onChange(of: model.isRunning) { isRunning in
-            guard !isRunning, exitAfterStopRequested else { return }
-            exitAfterStopRequested = false
-            UIApplication.shared.perform(#selector(NSXPCConnection.suspend))
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
-                exit(0)
             }
         }
         .onAppear {
