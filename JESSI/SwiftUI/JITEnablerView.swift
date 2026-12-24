@@ -61,9 +61,9 @@ struct JITSettingsSection: View {
 
     private var enableButtonTitle: String {
         switch enabler.phase {
-        case .connecting: return "Connecting…"
-        case .mountingDDI: return "Mounting Developer Disk Image…"
-        case .attaching: return "Attaching…"
+        case .connecting: return "Connecting..."
+        case .mountingDDI: return "Mounting Developer Disk Image..."
+        case .attaching: return "Attaching..."
         case .attached, .enabled: return "JIT Enabled"
         case .idle, .failed: return enabler.jitEnabled ? "JIT Enabled" : "Enable JIT"
         }

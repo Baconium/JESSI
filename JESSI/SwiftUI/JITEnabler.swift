@@ -124,7 +124,7 @@ final class JITEnabler: ObservableObject {
 
         logLines.removeAll()
         phase = .connecting
-        appendLog("Looking for a loopback VPN…")
+        appendLog("Looking for a loopback VPN...")
 
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             let tunnel = LoopbackTunnelDetector.find()
@@ -156,7 +156,7 @@ final class JITEnabler: ObservableObject {
 
             let finder = RemotePairingDiscovery()
             portFinder = finder
-            appendLog("Looking for this device's RemotePairing service…")
+            appendLog("Looking for this device's RemotePairing service...")
             finder.findOwnPort(timeout: 5) { [weak self] port in
                 guard let self, case .connecting = self.phase else { return }
                 self.portFinder = nil
@@ -243,7 +243,7 @@ final class JITEnabler: ObservableObject {
         payload["tunnelPort"] = NSNumber(value: tunnelPort)
         item.userInfo = payload
 
-        appendLog("Starting JIT helper (\(usesJITScript ? "TXM, staying attached" : "attach and detach"))…")
+        appendLog("Starting JIT helper (\(usesJITScript ? "TXM, staying attached" : "attach and detach"))...")
         helper.beginRequest(withInputItems: [item]) { [weak self] requestID in
             let helperPID = helper.pid(forRequestIdentifier: requestID)
             DispatchQueue.main.async {
@@ -484,7 +484,7 @@ final class WorkerJITSession {
             "targetIP": targetIP,
             "tunnelPort": NSNumber(value: tunnelPort),
         ]
-        log("Starting JIT helper for pid \(pid)…")
+        log("Starting JIT helper for pid \(pid)...")
         helper.beginRequest(withInputItems: [item]) { _ in
             DispatchQueue.main.async { jessi_keep_extension_running_in_background(helper) }
         }
@@ -504,7 +504,7 @@ final class WorkerJITSession {
                                  useScript: JITEnabler.deviceNeedsJITScript,
                                  log: { send(["event": "log", "message": $0]) },
                                  stage: { send(["event": "stage", "stage": $0]) })
-        log("Enabling JIT for pid \(pid) from JESSI…")
+        log("Enabling JIT for pid \(pid) from JESSI...")
         let thread = Thread { [weak self] in
             var failure: String?
             do {

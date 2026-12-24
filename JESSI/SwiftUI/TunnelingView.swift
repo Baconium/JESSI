@@ -939,7 +939,7 @@ final class PlayitModel: ObservableObject {
                     case .waitingForUser:
                         await updateclaimstatus("Approve the request in your browser")
                     case .userAccepted:
-                        await updateclaimstatus("Approved. Finalizing…")
+                        await updateclaimstatus("Approved. Finalizing...")
                         tunnelinglogger.log("Playit: claim approved")
                         await exchangeclaim(code: code)
                         return
@@ -948,7 +948,7 @@ final class PlayitModel: ObservableObject {
                         tunnelinglogger.log("Playit: claim rejected")
                         return
                     case .unknown(let value):
-                        await updateclaimstatus("Waiting… (\(value))")
+                        await updateclaimstatus("Waiting... (\(value))")
                     }
                 case .fail(let error):
                     await finishclaimwitherror("Claim error: \(error)")

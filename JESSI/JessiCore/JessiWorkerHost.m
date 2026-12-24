@@ -334,7 +334,7 @@ void jessi_keep_extension_running_in_background(id extension) {
     pid_t pid = self.pid;
     __weak typeof(self) weakSelf = self;
     dispatch_async(dispatch_get_main_queue(), ^{
-        [weakSelf log:@"Enabling JIT for the server process…\n"];
+        [weakSelf log:@"Enabling JIT for the server process...\n"];
         starter(pid, ^(NSString *line) {
             NSLog(@"[JESSI] [JIT pid %d] %@", pid, line);
         }, ^(NSString *error) {

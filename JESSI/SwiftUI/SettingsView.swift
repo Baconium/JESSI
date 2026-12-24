@@ -283,7 +283,7 @@ private struct InstallJVMRow: View {
                             .font(.caption)
                             .foregroundColor(.secondary)
                     } else if isInstalling {
-                        Text("Installing…")
+                        Text("Installing...")
                             .font(.caption)
                             .foregroundColor(.secondary)
                     } else if isInstalled {
@@ -551,7 +551,7 @@ final class SettingsModel: ObservableObject {
         if cleanupInProgress { return }
 
         cleanupInProgress = true
-        cleanupStatus = "Cleaning up stale JVM processes…"
+        cleanupStatus = "Cleaning up stale JVM processes..."
 
         DispatchQueue.global(qos: .userInitiated).async {
             let status = JessiServerService().cleanupStaleJVMProcessesOnMac()
@@ -1517,7 +1517,7 @@ struct SettingsView: View {
                         
                         if isplayitinstalling {
                             ProgressView()
-                            Text("Installing…")
+                            Text("Installing...")
                                 .foregroundColor(.secondary)
                         } else {
                             Text("Not installed")
@@ -1536,7 +1536,7 @@ struct SettingsView: View {
                 }) {
                     HStack(spacing: 10) {
                         if upnpModel.isTesting { ProgressView() }
-                        Text(upnpModel.isTesting ? "Testing…" : "Test UPnP")
+                        Text(upnpModel.isTesting ? "Testing..." : "Test UPnP")
                             .font(.system(size: 17, weight: .semibold))
                         Spacer()
                     }
@@ -1550,7 +1550,7 @@ struct SettingsView: View {
                 }) {
                     HStack(spacing: 10) {
                         if upnpModel.isApplying { ProgressView() }
-                        Text(upnpModel.isApplying ? "Clearing…" : "Clear UPnP Ports")
+                        Text(upnpModel.isApplying ? "Clearing..." : "Clear UPnP Ports")
                             .font(.system(size: 17, weight: .semibold))
                         Spacer()
                     }
@@ -1610,7 +1610,7 @@ struct SettingsView: View {
                         } label: {
                             HStack(spacing: 10) {
                                 if playitmodel.isstopping { ProgressView() }
-                                Text(playitmodel.isstopping ? "Stopping…" : "Stop Playit")
+                                Text(playitmodel.isstopping ? "Stopping..." : "Stop Playit")
                                     .font(.system(size: 17, weight: .semibold))
                                 Spacer()
                             }
@@ -1624,7 +1624,7 @@ struct SettingsView: View {
                         } label: {
                             HStack(spacing: 10) {
                                 if playitmodel.isstarting { ProgressView() }
-                                Text(playitmodel.isstarting ? "Starting…" : "Start Playit")
+                                Text(playitmodel.isstarting ? "Starting..." : "Start Playit")
                                     .font(.system(size: 17, weight: .semibold))
                                 Spacer()
                             }
@@ -1764,7 +1764,7 @@ struct SettingsView: View {
                                         .progressViewStyle(CircularProgressViewStyle())
                                         .accentColor(.white)
                                 }
-                                Text(installInProgress ? "Installing…" : "Install")
+                                Text(installInProgress ? "Installing..." : "Install")
                                     .font(.system(size: 17, weight: .semibold))
                             }
                             .frame(maxWidth: .infinity)
@@ -1788,8 +1788,8 @@ struct SettingsView: View {
                                         .progressViewStyle(LinearProgressViewStyle(tint: .green))
                                 }
                                 Text(model.jvmDownloadProgress > 0
-                                     ? "Downloading Java \(model.currentlyInstallingVersion)…"
-                                     : "Preparing Java \(model.currentlyInstallingVersion) download…")
+                                     ? "Downloading Java \(model.currentlyInstallingVersion)..."
+                                     : "Preparing Java \(model.currentlyInstallingVersion) download...")
                                 .font(.caption)
                                 .foregroundColor(.secondary)
                                 .padding(.top, 8)
