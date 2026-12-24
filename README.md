@@ -97,20 +97,13 @@ JESSI is still being actively developed, and plenty of more features will come. 
 - Keep alive, run the server in the background even with the screen off
 - Server config GUI
 
-## Direct connections and relay fallback
+## JESSI Pro
 
-Choose **Settings → Connection → JESSI Pro**. **Always use relay** starts on so your IP stays private. Turn it off to allow direct Java connections. JESSI may request a temporary TCP port on your router and publish your IP in DNS after the relay verifies it can reach your server. Cached addresses can persist after you stop. Changing modes reconnects the tunnel.
+JESSI Pro is currently in beta, though it should be fully released s0n™. JESSI Pro serves as a way for me to make at least some money from all the work I've put in on making JESSI, though this does **not** mean that the majority of new features will be locked behind JESSI Pro. The only features that will require JESSI Pro are features that cost me money to maintain. JESSI Pro's backend is also fully open source, and you are more than welcome to self host it for free if you wish. **JESSI will always remain as primarily free. You are not required to purchase JESSI Pro.** (While in beta, JESSI Pro isn't purchaseable anyways. It also will not be a subscription service.)
 
-Share the one Minecraft address on the Launch screen. Java 1.3 (including the prerelease) and later can find the port using DNS. Java 1.2.x sends the hostname on join but omits it from server-list pings. For 1.2.x and earlier, copy the address with its port so both joining and server-list checks use the right server. Extra ports and Eaglercraft continue through the relay.
+As for using JESSI Pro's features, there are currently two, tunnelling (similar to playit, slightly better though) and cloud server backups. Tunnelling through JESSI Pro is inherently more streamlined than tunnelling through playit, as I control both the tunnelling client *and* backend rather than just the client. By default, JESSI Pro will always use the relay, though if the "Always use relay" option is disabled in settings, it will automatically set up the fastest connection between JESSI and Minecraft. **Only disable always use relay if you are okay with whoever connects to your server seeing your IP.** You can also open up to 5 ports for any mods that require extra ports to be open, such as Geyser or Simple Voice Chat. For Minecraft 1.3 and later, you only need your JESSI Pro server address, for 1.2.x and earlier, you will also need the port (shown automatically).
 
-## Keeping JESSI Pro online
-
-Choose **JESSI Pro** under **Settings → Connection**, then select a method under **KeepAlive** and enable **Keep alive in background**.
-
-- **Jailbreak** and **TrollStore** run the Pro tunnel in a separate process while hosting. Leave **Disable child processes** off so the server can still answer when iOS suspends the interface.
-- **Audio** keeps the tunnel in the app and uses silent playback. **Location** uses background location updates with Always permission and falls back to audio if permission is unavailable.
-
-Switching between the separate process and the in-app tunnel reconnects the relay and can disconnect players. Stopping the server, signing out, or quitting JESSI closes the tunnel.
+Cloud server backups basically just automatically back up your automatic backups to JESSI Pro. All of your data is encrypted with your JESSI Pro password, and is only ever encrypted or decrypted on device.
 
 # Building/Miscellaneous extra info
 
