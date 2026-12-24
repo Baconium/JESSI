@@ -305,6 +305,7 @@ private struct InstallJVMRow: View {
 final class SettingsModel: ObservableObject {
     @Published var availableJavaVersions: [String] = []
     @Published var javaVersion: String = "8"
+    @Published var useG1: Bool = false
     @Published var heapText: String = "128"
     @Published var heapMB: Int = 128
     @Published var flagNettyNoNative: Bool = true
@@ -367,6 +368,7 @@ final class SettingsModel: ObservableObject {
 
         availableJavaVersions = JessiSettings.availableJavaVersions()
         javaVersion = s.javaVersion
+        useG1 = JessiSettings.useG1(forJavaVersion: javaVersion)
 
         let d = UserDefaults.standard
         let hasUserHeap = d.object(forKey: "jessi.maxHeapMB") != nil
@@ -401,6 +403,7 @@ final class SettingsModel: ObservableObject {
         let s = JessiSettings.shared()
         s.javaVersion = ver
         s.save()
+        useG1 = JessiSettings.useG1(forJavaVersion: ver)
     }
 
     func applyAndSaveLaunchArgs() {
@@ -1929,6 +1932,15 @@ struct SettingsView: View {
                         .frame(maxWidth: 420)
                 }
                 
+                Toggle("Use G1 instead of Serial GC", isOn: Binding(
+                    get: { model.useG1 },
+                    set: { value in
+                        model.useG1 = value
+                        JessiSettings.setUseG1(value, forJavaVersion: model.javaVersion)
+                    }
+                ))
+                .normalizedSeparator()
+
                 HStack(spacing: 12) {
                     Text("Allocated RAM")
                     Spacer()
@@ -1961,15 +1973,8 @@ struct SettingsView: View {
                 HStack {
                     Text("Version")
                     Spacer()
-                    Text(model.isCopyingVersion ? "Copied!" : model.appVersion)
-                        .foregroundColor(model.isCopyingVersion ? .green : .primary)
-                }
-                .onTapGesture {
-                    model.isCopyingVersion = true
-                    UIPasteboard.general.string = model.appVersion
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                        model.isCopyingVersion = false
-                    }
+                    Text(model.appVersion)
+                        .foregroundColor(infostatuscolor())
                 }
                 .normalizedSeparator()
                 HStack {
@@ -2294,6 +2299,7 @@ struct SettingsView: View {
 
             let s = JessiSettings.shared()
             model.javaVersion = s.javaVersion
+            model.useG1 = JessiSettings.useG1(forJavaVersion: s.javaVersion)
             model.heapMB = s.maxHeapMB
             model.heapText = String(s.maxHeapMB)
             model.curseForgeAPIKey = s.curseForgeAPIKey

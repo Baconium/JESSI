@@ -16,6 +16,8 @@ NS_ASSUME_NONNULL_BEGIN
 
 + (instancetype)shared;
 + (NSArray<NSString *> *)availableJavaVersions;
++ (BOOL)useG1ForJavaVersion:(NSString *)version;
++ (void)setUseG1:(BOOL)useG1 forJavaVersion:(NSString *)version;
 - (void)load;
 - (void)save;
 

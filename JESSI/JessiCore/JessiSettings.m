@@ -16,6 +16,19 @@ static NSString *const kJessiDisableSeparateJVMProcessOnTrollStore = @"jessi.jvm
 
 @implementation JessiSettings
 
++ (BOOL)useG1ForJavaVersion:(NSString *)version {
+    NSString *key = [@"jessi.jvm.useG1.java" stringByAppendingString:version ?: @"8"];
+    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+    id saved = [defaults objectForKey:key];
+    return saved ? [defaults boolForKey:key] : version.integerValue >= 17;
+}
+
++ (void)setUseG1:(BOOL)useG1 forJavaVersion:(NSString *)version {
+    NSString *key = [@"jessi.jvm.useG1.java" stringByAppendingString:version ?: @"8"];
+    [[NSUserDefaults standardUserDefaults] setBool:useG1 forKey:key];
+}
+
+
 + (instancetype)shared {
     static JessiSettings *s;
     static dispatch_once_t onceToken;

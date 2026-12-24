@@ -1315,7 +1315,7 @@ static NSArray<NSString *> *jessi_server_gc_args(NSString *version, NSArray<NSSt
                                @"-XX:+UseShenandoahGC", @"-XX:+UseEpsilonGC"]) {
         if ([extra containsObject:option]) return @[];
     }
-    if (!jessi_is_modern_java_version(version)) return @[@"-XX:+UseSerialGC"];
+    if (![JessiSettings useG1ForJavaVersion:version]) return @[@"-XX:+UseSerialGC"];
     if (jessi_args_contain_prefix(extra, @"-XX:MaxGCPauseMillis=")) return @[@"-XX:+UseG1GC"];
     return @[@"-XX:+UseG1GC", @"-XX:MaxGCPauseMillis=50"];
 }
@@ -1493,6 +1493,30 @@ static NSArray<NSString *> *jessi_expand_argfile_entries(NSArray<NSString *> *ar
     return expanded;
 }
 
+// Forge supplies its own -jar or main class. Anything after that target
+// belongs to Minecraft, so prepend the JVM options from Settings.
+static NSArray<NSString *> *jessi_server_arguments(NSString *workingDir, NSString *savedArgs) {
+    NSString *path = [workingDir stringByAppendingPathComponent:@"jessi-launch-args.txt"];
+    NSArray<NSString *> *settings = jessi_expand_argfile_entries(jessi_split_args_string(savedArgs), workingDir);
+    NSArray<NSString *> *server = jessi_expand_argfile_entries(readArgsFile(path), workingDir);
+    NSString *cache = @"-XX:ReservedCodeCacheSize=";
+    BOOL overrideCache = jessi_args_contain_prefix(settings, cache);
+    NSMutableArray<NSString *> *args = [settings mutableCopy];
+    for (NSUInteger i = 0; i < server.count; i++) {
+        NSString *arg = server[i];
+        if (overrideCache && [arg hasPrefix:cache]) continue;
+        [args addObject:arg];
+        if ([arg isEqualToString:@"-jar"] && i + 1 < server.count) {
+            // The embedded Java 8 launcher can resolve a relative jar outside the server directory.
+            NSString *jar = server[++i];
+            [args addObject:jar.isAbsolutePath ? jar : [workingDir stringByAppendingPathComponent:jar]];
+            [args addObjectsFromArray:[server subarrayWithRange:NSMakeRange(i + 1, server.count - i - 1)]];
+            break;
+        }
+    }
+    return args;
+}
+
 static int jessi_spawn_external_java_args(NSArray<NSString *> *args) {
     if (args.count == 0) return 2;
 
@@ -1662,15 +1686,7 @@ int jessi_server_main(int argc, char *argv[]) {
                 } @catch (__unused NSException *e) {
                 }
 
-                NSString *launchArgsPath = [workingDir stringByAppendingPathComponent:@"jessi-launch-args.txt"];
-                NSMutableArray<NSString *> *extra = [[NSFileManager defaultManager] fileExistsAtPath:launchArgsPath] ? [readArgsFile(launchArgsPath) mutableCopy] : [NSMutableArray array];
-                NSString *savedArgs = [JessiSettings shared].launchArguments ?: @"";
-                if (savedArgs.length) {
-                    NSArray<NSString *> *parts = [savedArgs componentsSeparatedByCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
-                    for (NSString *p in parts) if (p.length) [extra addObject:p];
-                }
-                NSArray<NSString *> *expandedExtra = jessi_expand_argfile_entries(extra, workingDir);
-                extra = [expandedExtra mutableCopy] ?: [NSMutableArray array];
+                NSArray<NSString *> *extra = jessi_server_arguments(workingDir, [JessiSettings shared].launchArguments);
                 BOOL userSetPaperIgnoreJavaVersion = jessi_args_contain_prefix(extra, @"-DPaper.IgnoreJavaVersion");
 
                 NSMutableArray<NSString *> *args = [NSMutableArray array];
@@ -1812,7 +1828,12 @@ int jessi_server_main(int argc, char *argv[]) {
             BOOL flagNettyNoNative = [[NSUserDefaults standardUserDefaults] boolForKey:@"jessi.jvm.flagNettyNoNative"];
             BOOL flagJnaNoSys = [[NSUserDefaults standardUserDefaults] boolForKey:@"jessi.jvm.flagJnaNoSys"];
 
-            const char *jargv[80];
+            NSArray<NSString *> *extra = jessi_server_arguments(workingDir, [JessiSettings shared].launchArguments);
+            extra = jessi_filter_extra_jvm_args(extra, ios26OrLater, isJava17Plus);
+            // Leave room for all fixed options, the default target and the terminator.
+            if (extra.count > INT_MAX - 80) return 8;
+            const char **jargv = calloc(80 + extra.count, sizeof(*jargv));
+            if (!jargv) return 8;
             int idx = 0;
             jargv[idx++] = javaPath.UTF8String;
             jargv[idx++] = xmx.UTF8String;
@@ -1832,21 +1853,6 @@ int jessi_server_main(int argc, char *argv[]) {
             
             if (isJava17Plus && !jessi_has_extended_va_entitlement()) {
                 jargv[idx++] = "-XX:-UseCompressedClassPointers";
-            }
-
-            NSString *launchArgsPath = [workingDir stringByAppendingPathComponent:@"jessi-launch-args.txt"]; 
-            NSMutableArray<NSString *> *extra = [[NSFileManager defaultManager] fileExistsAtPath:launchArgsPath] ? [readArgsFile(launchArgsPath) mutableCopy] : [NSMutableArray array];
-            NSString *savedArgs = [JessiSettings shared].launchArguments ?: @"";
-            if (savedArgs.length) {
-                NSArray<NSString *> *parts = [savedArgs componentsSeparatedByCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
-                for (NSString *p in parts) if (p.length) [extra addObject:p];
-            }
-            NSArray<NSString *> *expandedExtra = jessi_expand_argfile_entries(extra, workingDir);
-            extra = [expandedExtra mutableCopy] ?: [NSMutableArray array];
-            
-            NSMutableArray<NSString *> *filteredExtra = [[jessi_filter_extra_jvm_args(extra, ios26OrLater, isJava17Plus) mutableCopy] mutableCopy];
-            if (filteredExtra) {
-                extra = filteredExtra;
             }
 
             BOOL userSetCodeCache = jessi_args_contain_prefix(extra, @"-XX:ReservedCodeCacheSize=");
@@ -1885,7 +1891,6 @@ int jessi_server_main(int argc, char *argv[]) {
             jargv[idx++] = "-Dsun.net.client.defaultReadTimeout=30000";
             jargv[idx++] = "-Dsun.nio.ch.disableSystemWideOverlappingFileLockCheck=true";
             for (NSString *arg in extra) {
-                if (idx >= 74) break;
                 jargv[idx++] = arg.UTF8String;
             }
             if (jessi_extra_args_need_default_target(extra)) {
@@ -1897,6 +1902,7 @@ int jessi_server_main(int argc, char *argv[]) {
 
             int jargc = idx - 1;
             char **ownedJargv = jessi_dup_argv(jargv, jargc);
+            free(jargv);
             if (!ownedJargv) {
                 fprintf(stderr, "Error: failed to allocate JVM argument vector\n");
                 return 8;

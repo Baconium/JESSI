@@ -199,5 +199,7 @@ rm -f "$IPA_PATH"
   /usr/bin/zip -qr "$IPA_PATH" "Payload"
 )
 
+cp $DIST_DIR/JESSI.ipa $PROJECT_DIR/JESSI.ipa
+
 echo "Created: $IPA_PATH"
 echo "IPA built successfully"
