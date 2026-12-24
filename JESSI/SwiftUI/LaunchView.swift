@@ -132,7 +132,7 @@ final class LaunchModel: NSObject, ObservableObject {
         super.init()
         self.service.delegate = self
         backups.launchInProgress = { [weak self] in self?.backupLaunchInProgress == true }
-        backups.$operation
+        backups.objectWillChange
             .sink { [weak self] _ in self?.objectWillChange.send() }
             .store(in: &cancellables)
         NotificationCenter.default.publisher(for: Notification.Name("JessiServersChanged"))
@@ -1174,11 +1174,11 @@ struct LaunchView: View {
                             }
                         }) {
                             HStack(spacing: 8) {
-                                if model.isPreparingResourcePack || model.isEnablingJIT || model.isRestoringWebPage {
+                                if model.backupBlocksLaunch || model.isPreparingResourcePack || model.isEnablingJIT || model.isRestoringWebPage {
                                     ProgressView()
                                         .progressViewStyle(CircularProgressViewStyle(tint: .white))
                                 }
-                                Text(model.isEnablingJIT ? "Enabling JIT..." : model.isRestoringWebPage ? "Preparing web page..." : model.isPreparingResourcePack ? "Preparing pack..." : "Start")
+                                Text(model.backupBlocksLaunch ? "Restoring backup..." : model.isEnablingJIT ? "Enabling JIT..." : model.isRestoringWebPage ? "Preparing web page..." : model.isPreparingResourcePack ? "Preparing pack..." : "Start")
                                     .font(.system(size: 17, weight: .semibold))
                             }
                             .frame(maxWidth: .infinity)

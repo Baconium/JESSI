@@ -86,6 +86,14 @@ typedef jint JLI_Launch_func(
 );
 
 static BOOL jessi_is_ios26_or_later_core(void);
+extern int JessiStatus(void) __attribute__((weak_import));
+
+static BOOL jessi_prepare_java_working_directory(const char *path) {
+    if (JessiStatus != NULL) (void)JessiStatus();
+    if (chdir(path) == 0) return YES;
+    fprintf(stderr, "Error: cannot enter Java working directory %s: %s\n", path, strerror(errno));
+    return NO;
+}
 
 static void *jessi_jit26_prepare_region(void *addr, size_t len);
 
@@ -1493,8 +1501,6 @@ static NSArray<NSString *> *jessi_expand_argfile_entries(NSArray<NSString *> *ar
     return expanded;
 }
 
-// Forge supplies its own -jar or main class. Anything after that target
-// belongs to Minecraft, so prepend the JVM options from Settings.
 static NSArray<NSString *> *jessi_server_arguments(NSString *workingDir, NSString *savedArgs) {
     NSString *path = [workingDir stringByAppendingPathComponent:@"jessi-launch-args.txt"];
     NSArray<NSString *> *settings = jessi_expand_argfile_entries(jessi_split_args_string(savedArgs), workingDir);
@@ -1507,7 +1513,6 @@ static NSArray<NSString *> *jessi_server_arguments(NSString *workingDir, NSStrin
         if (overrideCache && [arg hasPrefix:cache]) continue;
         [args addObject:arg];
         if ([arg isEqualToString:@"-jar"] && i + 1 < server.count) {
-            // The embedded Java 8 launcher can resolve a relative jar outside the server directory.
             NSString *jar = server[++i];
             [args addObject:jar.isAbsolutePath ? jar : [workingDir stringByAppendingPathComponent:jar]];
             [args addObjectsFromArray:[server subarrayWithRange:NSMakeRange(i + 1, server.count - i - 1)]];
@@ -1632,7 +1637,7 @@ int jessi_server_main(int argc, char *argv[]) {
             setenv("JESSI_SERVER_JAVA_VERSION", javaVersionC, 1);
             setenv("JESSI_SERVER_WORKDIR", workingDirC, 1);
 
-            chdir(workingDirC);
+            if (!jessi_prepare_java_working_directory(workingDirC)) return 3;
 
             if (jessi_is_running_on_macos()) {
                 NSString *javaPath = [javaHome stringByAppendingPathComponent:@"bin/java"];
@@ -1830,7 +1835,6 @@ int jessi_server_main(int argc, char *argv[]) {
 
             NSArray<NSString *> *extra = jessi_server_arguments(workingDir, [JessiSettings shared].launchArguments);
             extra = jessi_filter_extra_jvm_args(extra, ios26OrLater, isJava17Plus);
-            // Leave room for all fixed options, the default target and the terminator.
             if (extra.count > INT_MAX - 80) return 8;
             const char **jargv = calloc(80 + extra.count, sizeof(*jargv));
             if (!jargv) return 8;
@@ -2029,7 +2033,7 @@ int jessi_tool_main(int argc, char *argv[]) {
             setenv("JESSI_TOOL_WORKDIR", workingDirC, 1);
             if (argsPathC) setenv("JESSI_TOOL_ARGS_PATH", argsPathC, 1);
 
-            chdir(workingDirC);
+            if (!jessi_prepare_java_working_directory(workingDirC)) return 3;
 
             if (jessi_is_running_on_macos()) {
                 NSString *javaPath = [javaHome stringByAppendingPathComponent:@"bin/java"];

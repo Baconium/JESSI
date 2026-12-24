@@ -122,9 +122,7 @@ final class ServerBackupManager: ObservableObject {
     }
 
     func blocksServerStart(for server: URL?) -> Bool {
-        if operation?.restoring == true { return true }
-        guard let server else { return false }
-        return pendingStopBackup?.server == server || (operation?.kind == .serverStop && operation?.server == server)
+        operation?.restoring == true
     }
 
     func select(_ server: URL?) {
@@ -277,7 +275,7 @@ final class ServerBackupManager: ObservableObject {
     }
 
     func backUpAfterStop(for server: URL, completion: @escaping () -> Void = {}) {
-        guard server == selectedServer, !service.isRunning, configuration != nil else {
+        guard server == selectedServer, configuration != nil else {
             completion()
             return
         }
@@ -291,7 +289,7 @@ final class ServerBackupManager: ObservableObject {
     private func runPendingStopBackup() {
         guard operation == nil, let request = pendingStopBackup else { return }
         pendingStopBackup = nil
-        guard request.server == selectedServer, !service.isRunning, var configuration else {
+        guard request.server == selectedServer, var configuration else {
             request.completion()
             return
         }
