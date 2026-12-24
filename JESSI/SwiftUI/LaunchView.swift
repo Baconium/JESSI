@@ -92,6 +92,7 @@ final class LaunchModel: NSObject, ObservableObject {
     @Published var isEnablingJIT: Bool = false
     private var jitPhaseObserver: AnyCancellable?
     @Published var consoleText: String = ""
+    @Published private(set) var consoleReset = 0
     private let consoleQueue = DispatchQueue(label: "com.baconmania.jessi.console", qos: .utility)
     private let console = ServerConsole()
     @Published var commandText: String = ""
@@ -550,6 +551,7 @@ extension LaunchModel: JessiServerServiceDelegate {
             guard let self else { return }
             let visible = self.console.append(text, reset: reset, directory: directory)
             DispatchQueue.main.async {
+                if reset { self.consoleReset &+= 1 }
                 if self.consoleText != visible { self.consoleText = visible }
                 #if JESSI_TUNNEL
                 ProTunnel.shared.readStartupVersion(from: visible)
@@ -1267,7 +1269,7 @@ struct LaunchView: View {
                 }
                 .padding(.horizontal, 16)
 
-                ConsolePanel(text: $model.consoleText)
+                ConsolePanel(text: $model.consoleText, reset: model.consoleReset)
                     .frame(height: 250)
                     .padding(.horizontal, 16)
 
@@ -1506,10 +1508,11 @@ struct LaunchView: View {
 
 private struct ConsolePanel: View {
     @Binding var text: String
+    let reset: Int
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            ConsoleTextView(text: $text)
+            ConsoleTextView(text: $text, reset: reset)
             if text.isEmpty {
                 Text("Console output will appear here.")
                     .font(.system(size: 12, design: .monospaced))
@@ -1528,9 +1531,13 @@ private struct ConsolePanel: View {
 
 private struct ConsoleTextView: UIViewRepresentable {
     @Binding var text: String
+    let reset: Int
+
+    func makeCoordinator() -> Coordinator { Coordinator(reset: reset) }
 
     func makeUIView(context: Context) -> UITextView {
         let tv = UITextView(frame: .zero)
+        tv.delegate = context.coordinator
         tv.isEditable = false
         tv.isSelectable = true
         tv.isScrollEnabled = true
@@ -1545,11 +1552,14 @@ private struct ConsoleTextView: UIViewRepresentable {
     }
 
     func updateUIView(_ uiView: UITextView, context: Context) {
-        guard uiView.text != text else { return }
+        let didReset = context.coordinator.reset != reset
+        if didReset {
+            context.coordinator.reset = reset
+            context.coordinator.following = true
+            context.coordinator.userScrolling = false
+        }
+        guard uiView.text != text || didReset else { return }
 
-        let bottomThreshold: CGFloat = 24
-        let visibleBottom = uiView.contentOffset.y + uiView.bounds.size.height
-        let wasAtBottom = visibleBottom >= (uiView.contentSize.height - bottomThreshold)
         let oldOffset = uiView.contentOffset
 
         let previous = uiView.text as NSString
@@ -1561,14 +1571,43 @@ private struct ConsoleTextView: UIViewRepresentable {
         } else {
             uiView.text = text
         }
+        uiView.layoutManager.ensureLayout(for: uiView.textContainer)
         uiView.layoutIfNeeded()
 
-        if wasAtBottom {
-            let end = NSRange(location: updated.length, length: 0)
-            uiView.scrollRangeToVisible(end)
-        } else {
-            let maxOffsetY = max(0, uiView.contentSize.height - uiView.bounds.size.height)
+        if context.coordinator.following && !context.coordinator.userScrolling {
+            let bottom = max(-uiView.adjustedContentInset.top,
+                             uiView.contentSize.height + uiView.adjustedContentInset.bottom - uiView.bounds.height)
+            uiView.setContentOffset(CGPoint(x: oldOffset.x, y: bottom), animated: false)
+        } else if !context.coordinator.userScrolling {
+            let maxOffsetY = max(-uiView.adjustedContentInset.top,
+                                 uiView.contentSize.height + uiView.adjustedContentInset.bottom - uiView.bounds.height)
             uiView.setContentOffset(CGPoint(x: oldOffset.x, y: min(oldOffset.y, maxOffsetY)), animated: false)
+        }
+    }
+
+    final class Coordinator: NSObject, UITextViewDelegate {
+        var reset: Int
+        var following = true
+        var userScrolling = false
+
+        init(reset: Int) { self.reset = reset }
+
+        func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
+            userScrolling = true
+        }
+
+        func scrollViewDidScroll(_ scrollView: UIScrollView) {
+            guard userScrolling else { return }
+            let bottom = scrollView.contentSize.height + scrollView.adjustedContentInset.bottom
+            following = scrollView.contentOffset.y + scrollView.bounds.height >= bottom - 24
+        }
+
+        func scrollViewDidEndDragging(_ scrollView: UIScrollView, willDecelerate decelerate: Bool) {
+            if !decelerate { userScrolling = false }
+        }
+
+        func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) {
+            userScrolling = false
         }
     }
 }
