@@ -65,6 +65,10 @@ for bundle in "$APP" "$APP"/Frameworks/*.framework "$APP"/PlugIns/*.appex; do
   esac
   executable=$(plist_get "$bundle" CFBundleExecutable) || fail "unable to read executable name: $bundle"
   binary="$bundle/$executable"
+  symbols=$(xcrun nm -m -u "$binary") || fail "unable to inspect imports: $binary"
+  if grep -E '\(undefined\) external _SecTrustCopyCertificateChain( |$)' <<< "$symbols" >/dev/null; then
+    fail "$binary imports the iOS 15-only SecTrustCopyCertificateChain; rebuild the tunnel with trust_ios.c"
+  fi
   output=$(xcrun vtool -show-build "$binary") || fail "unable to inspect build: $binary"
   printf '%s\n' "$output" | awk -v name="${binary#"$APP"/}" '
     function version_cmp(a, b,    n, m, aa, bb, i, av, bv) {
