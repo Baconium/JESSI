@@ -3,6 +3,8 @@
 #import <Foundation/Foundation.h>
 #import <unistd.h>
 #import <sys/utsname.h>
+#import <sys/sysctl.h>
+#import "JessiJITCheck.h"
 #import <dirent.h>
 #import <limits.h>
 #import <stdio.h>
@@ -139,12 +141,15 @@ unsigned int jessi_codesign_flags(void) {
     return (unsigned int)flags;
 }
 
-static __attribute__((unused)) BOOL jessi_is_debugger_attached(void) {
-    int flags = 0;
-    if (csops(getpid(), CS_OPS_STATUS, &flags, sizeof(flags)) != 0) {
-        return NO;
-    }
-    return (flags & CS_DEBUGGED) != 0;
+BOOL jessi_is_debugger_attached(void) {
+    struct kinfo_proc info = {0};
+    size_t size = sizeof(info);
+    int mib[] = {CTL_KERN, KERN_PROC, KERN_PROC_PID, getpid()};
+    return sysctl(mib, 4, &info, &size, NULL, 0) == 0 && (info.kp_proc.p_flag & P_TRACED) != 0;
+}
+
+BOOL jessi_check_jit_usable(void) {
+    return jessi_check_jit_enabled() && (!jessi_is_txm_device() || jessi_is_debugger_attached());
 }
 
 BOOL jessi_is_ios26_or_later(void) {

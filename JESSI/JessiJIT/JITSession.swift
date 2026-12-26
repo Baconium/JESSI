@@ -1,4 +1,7 @@
 import Foundation
+#if JESSI_TUNNEL
+import JessiLoopback
+#endif
 
 public final class JITSession {
     public static let defaultTunnelPort = DeviceTunnel.defaultPort
@@ -8,6 +11,7 @@ public final class JITSession {
     private let targetIP: String
     private let tunnelPort: UInt16
     private let useScript: Bool
+    private let useWireGuardLoopback: Bool
     private let script: String?
     private let log: (String) -> Void
     private let stage: (String) -> Void
@@ -16,6 +20,7 @@ public final class JITSession {
                 targetIP: String,
                 tunnelPort: UInt16,
                 useScript: Bool,
+                useWireGuardLoopback: Bool = false,
                 script: String? = nil,
                 log: @escaping (String) -> Void,
                 stage: @escaping (String) -> Void) {
@@ -24,6 +29,7 @@ public final class JITSession {
         self.targetIP = targetIP
         self.tunnelPort = tunnelPort
         self.useScript = useScript
+        self.useWireGuardLoopback = useWireGuardLoopback
         self.script = script
             ?? Bundle(for: JITSession.self).url(forResource: "universal", withExtension: "js").flatMap { try? String(contentsOf: $0, encoding: .utf8) }
         self.log = log
@@ -33,6 +39,27 @@ public final class JITSession {
     public func run() throws {
         guard pid > 0 else { throw HelperError("JESSI did not send its process ID") }
         guard let pairingData, !pairingData.isEmpty else { throw HelperError("No pairing file was provided", code: -17) }
+
+        #if JESSI_TUNNEL
+        let responder = useWireGuardLoopback ? JessiLoopbackStart() : 0
+        guard responder >= 0 else {
+            throw HelperError("Couldn't start the WireGuard loopback responder. Close SideStore, SideInstaller or siboot if one is using the loopback profile, then try again.")
+        }
+        defer { if responder == 1 { JessiLoopbackStop() } }
+        if useWireGuardLoopback {
+            log(responder == 1 ? "WireGuard loopback responder is running in the JIT helper" : "Using the WireGuard responder already running in another process")
+            log("Waiting for WireGuard's loopback connection…")
+            // WireGuard may still have a session with the previous responder.
+            // Allow its handshake to recover before opening RemotePairing.
+            guard JessiLoopbackWait(25000) == 1 else {
+                throw HelperError("WireGuard didn't return loopback traffic. Turn on the SideInstaller/SideStore loopback profile in WireGuard. If another app is answering it, close that app and toggle the profile off and on, then try again.")
+            }
+        }
+        #else
+        if useWireGuardLoopback {
+            throw HelperError("This build doesn't include WireGuard loopback support.")
+        }
+        #endif
 
         stage("tunnel")
         log("Connecting to \(targetIP):\(tunnelPort) through the loopback VPN…")

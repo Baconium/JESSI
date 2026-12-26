@@ -86,10 +86,9 @@ typedef jint JLI_Launch_func(
 );
 
 static BOOL jessi_is_ios26_or_later_core(void);
-extern int JessiStatus(void) __attribute__((weak_import));
-
 static BOOL jessi_prepare_java_working_directory(const char *path) {
-    if (JessiStatus != NULL) (void)JessiStatus();
+    int (*tunnelStatus)(void) = (int (*)(void))dlsym(RTLD_DEFAULT, "JessiStatus");
+    if (tunnelStatus) (void)tunnelStatus();
     if (chdir(path) == 0) return YES;
     fprintf(stderr, "Error: cannot enter Java working directory %s: %s\n", path, strerror(errno));
     return NO;

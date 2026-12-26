@@ -49,6 +49,9 @@ jobs:
           go-version-file: Tunnel/go.mod
           cache-dependency-path: Tunnel/go.sum
 
+      - name: test loopback and tunnel support
+        run: bash scripts/test-loopback-support.sh
+
       - name: build embedded FRP client
         run: ./Tunnel/build.sh
 

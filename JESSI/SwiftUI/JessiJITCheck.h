@@ -8,6 +8,7 @@ extern "C" {
 #endif
 
 bool jessi_check_jit_enabled(void);
+bool jessi_check_jit_usable(void);
 bool jessi_is_running_on_macos(void);
 bool jessi_prepare_dyld_bypass_for_library_loading(void);
 void * _Nullable jessi_dlopen_with_dyld_bypass(const char * _Nonnull path, int flags);

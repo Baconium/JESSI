@@ -4,6 +4,7 @@ import UniformTypeIdentifiers
 struct JITSettingsSection: View {
     @ObservedObject private var enabler = JITEnabler.shared
     @State private var showImporter = false
+    @AppStorage(LoopbackTunnelDetector.deviceIPKey) private var deviceIP = ""
     var onJITStatusChange: () -> Void = {}
 
     var body: some View {
@@ -36,6 +37,17 @@ struct JITSettingsSection: View {
             }
             .normalizedSeparator()
 
+            HStack {
+                Text("Device IP")
+                Spacer()
+                TextField("Automatic", text: $deviceIP)
+                    .keyboardType(.numbersAndPunctuation)
+                    .autocapitalization(.none)
+                    .disableAutocorrection(true)
+                    .multilineTextAlignment(.trailing)
+            }
+            .normalizedSeparator()
+
             Button {
                 enabler.enableJIT()
             } label: {
@@ -62,7 +74,7 @@ struct JITSettingsSection: View {
     private var enableButtonTitle: String {
         switch enabler.phase {
         case .connecting: return "Connecting..."
-        case .mountingDDI: return "Mounting Developer Disk Image..."
+        case .mountingDDI: return "Mounting DDI..."
         case .attaching: return "Attaching..."
         case .attached, .enabled: return "JIT Enabled"
         case .idle, .failed: return enabler.jitEnabled ? "JIT Enabled" : "Enable JIT"
@@ -74,12 +86,14 @@ struct JITSettingsSection: View {
         if case .failed(let message) = enabler.phase {
             Text(message)
                 .foregroundColor(.red)
+        } else if !deviceIP.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, LoopbackTunnelDetector.parse(deviceIP.trimmingCharacters(in: .whitespacesAndNewlines)) == nil {
+            Text("Enter a valid ipv4 address or leave this empty")
+                .foregroundColor(.red)
         } else if !enabler.hasPairingFile {
-            Text("Import your pairing file and connect a loopback VPN like [LocalDevVPN](\(JITEnabler.localDevVPNURL.absoluteString)) before enabling JIT!")
-        } else if enabler.usesJITScript {
-            Text("Connect a loopback VPN like [LocalDevVPN](\(JITEnabler.localDevVPNURL.absoluteString)) first. This device uses TXM, so a JIT script will be automatically attached.")
+            Text("Import your pairing file and connect a loopback VPN.")
+        }
         } else {
-            Text("Connect a loopback VPN like [LocalDevVPN](\(JITEnabler.localDevVPNURL.absoluteString)) first.")
+            Text("Connect a loopback vpn first!")
         }
     }
 }

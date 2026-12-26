@@ -529,6 +529,7 @@ static NSString *liveContainerBundlePath(void) {
     return NO;
 #else
     if (jessi_is_running_on_macos()) return NO;
+    if (jessi_check_jit_usable()) return NO;
     if ([[NSUserDefaults standardUserDefaults] boolForKey:JessiWorkerDisabledKey]) return NO;
     if (!g_jitStarter) return NO;
     if (![[NSProcessInfo processInfo] isOperatingSystemAtLeastVersion:(NSOperatingSystemVersion){17, 4, 0}]) return NO;

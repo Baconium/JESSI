@@ -1,3 +1,4 @@
 SWIFT_ACTIVE_COMPILATION_CONDITIONS[sdk=iphoneos*] = $(inherited) JESSI_TUNNEL
-OTHER_LDFLAGS[sdk=iphoneos*] = $(inherited) "$(SRCROOT)/Tunnel/build/libJessiTunnel.a" -framework Security -framework CoreFoundation -framework SystemConfiguration -lresolv
+OTHER_LDFLAGS[sdk=iphoneos*] = $(inherited) -framework Security -framework CoreFoundation -framework SystemConfiguration -lresolv
+SWIFT_INCLUDE_PATHS[sdk=iphoneos*] = $(inherited) "$(SRCROOT)/Vendor/idevice" "$(SRCROOT)/Tunnel/include"
 GCC_PREPROCESSOR_DEFINITIONS[sdk=iphoneos*] = $(inherited) JESSI_TUNNEL=1

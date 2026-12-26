@@ -99,6 +99,7 @@ private final class JITHelperSession {
             targetIP: (userInfo["targetIP"] as? String) ?? "10.7.0.1",
             tunnelPort: (userInfo["tunnelPort"] as? NSNumber).map { UInt16(truncatingIfNeeded: $0.intValue) } ?? JITSession.defaultTunnelPort,
             useScript: (userInfo["txm"] as? NSNumber)?.boolValue ?? false,
+            useWireGuardLoopback: (userInfo["wireGuardLoopback"] as? NSNumber)?.boolValue ?? false,
             script: userInfo["script"] as? String,
             log: { message in
                 os_log("%{public}@", log: osLog, type: .default, message)

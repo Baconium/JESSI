@@ -71,6 +71,10 @@ final class JITEnabler: ObservableObject {
     }
 
     func checkCanAutoEnable(completion: @escaping (Bool) -> Void) {
+        if Self.isJITUsable {
+            completion(true)
+            return
+        }
         #if targetEnvironment(macCatalyst)
         completion(false)
         #else
@@ -86,21 +90,13 @@ final class JITEnabler: ObservableObject {
     }
 
     static var isJITUsable: Bool {
-        guard jessi_check_jit_enabled() else { return false }
+        guard jessi_check_jit_usable() else { return false }
         guard deviceNeedsJITScript else { return true }
-        return isBeingDebugged && !helperLostWhileAttached
+        return !helperLostWhileAttached
     }
 
     private static var helperLostWhileAttached = false
-    private static let restartMessage = "The JIT helper stopped while it was attached. Close JESSI from the app switcher, reopen it, and enable JIT again."
-
-    private static var isBeingDebugged: Bool {
-        var info = kinfo_proc()
-        var size = MemoryLayout<kinfo_proc>.stride
-        var mib: [Int32] = [CTL_KERN, KERN_PROC, KERN_PROC_PID, getpid()]
-        guard sysctl(&mib, u_int(mib.count), &info, &size, nil, 0) == 0 else { return false }
-        return (info.kp_proc.p_flag & P_TRACED) != 0
-    }
+    private static let restartMessage = "The JIT helper stopped while it was attached. Force close JESSI and relaunch it."
 
     func enableJIT() {
         guard !phase.isBusy else { return }
@@ -115,6 +111,10 @@ final class JITEnabler: ObservableObject {
         }
         if jitEnabled {
             phase = usesJITScript ? .attached : .enabled
+            return
+        }
+        if let error = LoopbackTunnelDetector.configurationError {
+            phase = .failed(error)
             return
         }
         guard let pairingData = PairingFileStore.load() else {
@@ -138,13 +138,18 @@ final class JITEnabler: ObservableObject {
 
     #if !targetEnvironment(macCatalyst)
     private func beginHelperSession(pairingData: Data, tunnel: LoopbackTunnel?) {
+        refreshStatus()
+        if jitEnabled {
+            phase = usesJITScript ? .attached : .enabled
+            return
+        }
         let targetIP: String
         if let tunnel {
             targetIP = tunnel.peerAddress
             appendLog("Loopback VPN found on \(tunnel.interface), device address \(tunnel.peerAddress)")
         } else {
-            targetIP = Self.defaultTargetIP
-            appendLog("No loopback VPN found. Trying \(targetIP) anyway; connect one (such as LocalDevVPN) if this fails.")
+            targetIP = LoopbackTunnelDetector.configuredPeerAddress ?? Self.defaultTargetIP
+            appendLog("No loopback VPN found. Trying \(targetIP) anyway; connect a loopback VPN if this fails.")
         }
 
         do {
@@ -170,10 +175,10 @@ final class JITEnabler: ObservableObject {
                     self.appendLog("RemotePairing service is on port \(port)")
                 } else {
                     chosen = RemotePairingDiscovery.fallbackPort
-                    self.appendLog("Couldn't find the RemotePairing port over Bonjour; trying \(chosen)")
+                    self.appendLog("Failed to find the RemotePairing port over Bonjour, trying \(chosen)")
                 }
                 do {
-                    try self.launchHelper(pairingData: pairingData, targetIP: targetIP, eventPort: listener.port, tunnelPort: chosen)
+                    try self.launchHelper(pairingData: pairingData, targetIP: targetIP, eventPort: listener.port, tunnelPort: chosen, usesWireGuard: tunnel?.usesWireGuard ?? false)
                 } catch {
                     self.finish(.failed(error.localizedDescription))
                 }
@@ -196,23 +201,23 @@ final class JITEnabler: ObservableObject {
         finish(.idle)
     }
 
-    private func launchHelper(pairingData: Data, targetIP: String, eventPort: UInt16, tunnelPort: UInt16) throws {
+    private func launchHelper(pairingData: Data, targetIP: String, eventPort: UInt16, tunnelPort: UInt16, usesWireGuard: Bool) throws {
         var payload: [String: Any] = [:]
         let helperID: String
         if jessi_is_livecontainer_installed() {
             guard let liveProcessID = JessiWorkerHost.liveProcessIdentifier else {
-                throw HelperLaunchError("JESSI is running inside LiveContainer, which can't start JESSI's JIT helper. Update LiveContainer to 3.8 or newer, or launch JESSI with JIT from LiveContainer.")
+                throw HelperLaunchError("Update LiveContainer")
             }
             var problem: NSString?
             guard let path = JessiWorkerHost.liveProcessPayloadPath(forFramework: "JessiJIT.framework", folder: "JITPayload", problem: &problem) else {
-                throw HelperLaunchError(problem as String? ?? "Couldn't prepare the JIT helper for LiveContainer.")
+                throw HelperLaunchError(problem as String? ?? "Failed to prepare the JIT helper for LiveContainer.")
             }
             helperID = liveProcessID
             payload = ["customPayloadDylib": path, "customPayloadEntry": "jessi_jit_payload_main"]
         } else if let id = Self.helperBundleIdentifier {
             helperID = id
         } else {
-            throw HelperLaunchError("The JIT helper extension is missing from this copy of JESSI. Make sure your signing tool keeps app extensions.")
+            throw HelperLaunchError("The JIT helper is missing! Keep app extensions when installing JESSI.")
         }
 
         let helper: NSExtension
@@ -241,6 +246,7 @@ final class JITEnabler: ObservableObject {
         payload["txm"] = NSNumber(value: usesJITScript)
         payload["targetIP"] = targetIP
         payload["tunnelPort"] = NSNumber(value: tunnelPort)
+        payload["wireGuardLoopback"] = NSNumber(value: usesWireGuard)
         item.userInfo = payload
 
         appendLog("Starting JIT helper (\(usesJITScript ? "TXM, staying attached" : "attach and detach"))...")
@@ -363,7 +369,7 @@ final class JITEnabler: ObservableObject {
         }
         if lowered.contains("timed out") || lowered.contains("timeout") || lowered.contains("unreachable") || lowered.contains("connection refused")
             || lowered.contains("no route") || code == 61 {
-            return "\(message)\n\nMake sure a loopback VPN such as LocalDevVPN or StosVPN is connected (the VPN icon should be showing), then try again."
+            return "\(message)\n\nConnect a loopback VPN, then try again. WireGuard needs the SideInstaller/SideStore loopback profile. If SideStore, SideInstaller or siboot is using it, close that app so JESSI's helper can answer WireGuard. For a custom VPN, check Device IP in Settings."
         }
         return message
     }
@@ -399,6 +405,7 @@ final class WorkerJITSession {
     private var listener: HelperEventListener?
     private var helper: NSExtension?
     private var portFinder: RemotePairingDiscovery?
+    private var usesWireGuard = false
 
     init(pid: pid_t, log: @escaping (String) -> Void, result: @escaping (WorkerJITSession, String?) -> Void, ended: @escaping (WorkerJITSession) -> Void) {
         self.pid = pid
@@ -408,6 +415,10 @@ final class WorkerJITSession {
     }
 
     func start() {
+        if let error = LoopbackTunnelDetector.configurationError {
+            report(error)
+            return
+        }
         guard let pairingData = PairingFileStore.load() else {
             report("Import a pairing file in Settings first.")
             return
@@ -415,11 +426,12 @@ final class WorkerJITSession {
         DispatchQueue.global(qos: .userInitiated).async { [self] in
             let tunnel = LoopbackTunnelDetector.find()
             DispatchQueue.main.async { [self] in
-                let targetIP = tunnel?.peerAddress ?? JITEnabler.defaultTargetIP
+                let targetIP = tunnel?.peerAddress ?? LoopbackTunnelDetector.configuredPeerAddress ?? JITEnabler.defaultTargetIP
+                usesWireGuard = tunnel?.usesWireGuard ?? false
                 if let tunnel {
                     log("Loopback VPN found on \(tunnel.interface), device address \(tunnel.peerAddress)")
                 } else {
-                    log("No loopback VPN found. Trying \(targetIP) anyway; connect one (such as LocalDevVPN) if this fails.")
+                    log("No loopback VPN found. Trying \(targetIP) anyway")
                 }
                 if !JessiWorkerHost.runsJITInProcess {
                     do {
@@ -454,7 +466,7 @@ final class WorkerJITSession {
             return
         }
         guard let helperID = JITEnabler.helperBundleIdentifier, let listener else {
-            report("The JIT helper extension is missing from this copy of JESSI. Make sure your signing tool keeps app extensions.")
+            report("The JIT helper is missing! Keep app extensions when installing JESSI.")
             return
         }
         let helper: NSExtension
@@ -483,6 +495,7 @@ final class WorkerJITSession {
             "txm": NSNumber(value: JITEnabler.deviceNeedsJITScript),
             "targetIP": targetIP,
             "tunnelPort": NSNumber(value: tunnelPort),
+            "wireGuardLoopback": NSNumber(value: usesWireGuard),
         ]
         log("Starting JIT helper for pid \(pid)...")
         helper.beginRequest(withInputItems: [item]) { _ in
@@ -502,6 +515,7 @@ final class WorkerJITSession {
                                  targetIP: targetIP,
                                  tunnelPort: tunnelPort,
                                  useScript: JITEnabler.deviceNeedsJITScript,
+                                 useWireGuardLoopback: usesWireGuard,
                                  log: { send(["event": "log", "message": $0]) },
                                  stage: { send(["event": "stage", "stage": $0]) })
         log("Enabling JIT for pid \(pid) from JESSI...")
@@ -594,7 +608,7 @@ enum PairingFileStore {
         defer { if accessing { url.stopAccessingSecurityScopedResource() } }
         let data = try Data(contentsOf: url)
         guard isRemotePairingFile(data) else {
-            throw HelperLaunchError("This file isn't a pairing file for iOS 26.4+ (RemotePairing). Generate a new pairing file and try again.")
+            throw HelperLaunchError("JESSI requires remotepairing pairing files, lockdown pairing file support etas0n")
         }
         try store(data)
     }
@@ -638,7 +652,7 @@ nonisolated final class HelperEventListener: @unchecked Sendable {
         }
         guard bound else {
             Darwin.close(fd)
-            throw HelperLaunchError("Couldn't open the JIT helper channel (errno \(errno))")
+            throw HelperLaunchError("Failed to open the JIT helper channel (errno \(errno))")
         }
 
         listenFD = fd
@@ -798,92 +812,5 @@ final class RemotePairingDiscovery: NSObject, NetServiceBrowserDelegate, NetServ
             cursor = entry.pointee.ifa_next
         }
         return result
-    }
-}
-
-nonisolated struct LoopbackTunnel: Equatable {
-    let interface: String
-    let peerAddress: String
-}
-
-nonisolated enum LoopbackTunnelDetector {
-    private static let probePort: UInt16 = 62078
-    private static let legacyPeerAddress = "10.7.0.1"
-
-    private struct Tunnel {
-        let name: String
-        let address: UInt32
-        let destination: UInt32?
-    }
-
-    static func find(probeTimeout: TimeInterval = 0.75) -> LoopbackTunnel? {
-        let tunnels = activeTunnels()
-        for tunnel in tunnels {
-            for peer in candidatePeers(of: tunnel) where canConnect(to: peer, timeout: probeTimeout) {
-                return LoopbackTunnel(interface: tunnel.name, peerAddress: format(peer))
-            }
-        }
-
-        if let tunnel = tunnels.first(where: { $0.address >> 16 == 0x0A07 }) {
-            return LoopbackTunnel(interface: tunnel.name, peerAddress: legacyPeerAddress)
-        }
-        return nil
-    }
-
-    private static func activeTunnels() -> [Tunnel] {
-        var list: UnsafeMutablePointer<ifaddrs>?
-        guard getifaddrs(&list) == 0, let first = list else { return [] }
-        defer { freeifaddrs(list) }
-        var tunnels: [Tunnel] = []
-        var cursor: UnsafeMutablePointer<ifaddrs>? = first
-        while let entry = cursor {
-            defer { cursor = entry.pointee.ifa_next }
-            guard let addr = entry.pointee.ifa_addr, addr.pointee.sa_family == UInt8(AF_INET),
-                  String(cString: entry.pointee.ifa_name).hasPrefix("utun"),
-                  (entry.pointee.ifa_flags & UInt32(IFF_UP)) != 0 else { continue }
-            let address = addr.withMemoryRebound(to: sockaddr_in.self, capacity: 1) { UInt32(bigEndian: $0.pointee.sin_addr.s_addr) }
-            var destination: UInt32?
-            if (entry.pointee.ifa_flags & UInt32(IFF_POINTOPOINT)) != 0, let peer = entry.pointee.ifa_dstaddr, peer.pointee.sa_family == UInt8(AF_INET) {
-                destination = peer.withMemoryRebound(to: sockaddr_in.self, capacity: 1) { UInt32(bigEndian: $0.pointee.sin_addr.s_addr) }
-            }
-            tunnels.append(Tunnel(name: String(cString: entry.pointee.ifa_name), address: address, destination: destination))
-        }
-        return tunnels
-    }
-
-    private static func candidatePeers(of tunnel: Tunnel) -> [UInt32] {
-        var peers: [UInt32] = []
-        if let destination = tunnel.destination, destination != tunnel.address { peers.append(destination) }
-        if tunnel.address & 0xFF < 0xFE, !peers.contains(tunnel.address + 1) { peers.append(tunnel.address + 1) }
-        return peers
-    }
-
-    private static func canConnect(to address: UInt32, timeout: TimeInterval) -> Bool {
-        let fd = socket(AF_INET, SOCK_STREAM, 0)
-        guard fd >= 0 else { return false }
-        defer { Darwin.close(fd) }
-        _ = fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK)
-
-        var target = sockaddr_in()
-        target.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
-        target.sin_family = sa_family_t(AF_INET)
-        target.sin_port = probePort.bigEndian
-        target.sin_addr.s_addr = address.bigEndian
-        let result = withUnsafePointer(to: &target) {
-            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { connect(fd, $0, socklen_t(MemoryLayout<sockaddr_in>.size)) }
-        }
-        if result == 0 { return true }
-        guard errno == EINPROGRESS else { return false }
-
-        var pending = pollfd(fd: fd, events: Int16(POLLOUT), revents: 0)
-        guard poll(&pending, 1, Int32(timeout * 1000)) > 0 else { return false }
-        var error: Int32 = 0
-        var length = socklen_t(MemoryLayout<Int32>.size)
-        guard getsockopt(fd, SOL_SOCKET, SO_ERROR, &error, &length) == 0 else { return false }
-        return error == 0
-    }
-
-    private static func format(_ address: UInt32) -> String {
-        "\(address >> 24 & 0xFF).\(address >> 16 & 0xFF).\(address >> 8 & 0xFF).\(address & 0xFF)"
     }
 }
