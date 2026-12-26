@@ -4,6 +4,7 @@ import UIKit
 import Darwin
 
 enum LaunchAlert: Identifiable {
+    case analyticsConsent
     case noServer
     case stopConfirm
     case jitNotEnabled
@@ -16,6 +17,8 @@ enum LaunchAlert: Identifiable {
 
     var id: String {
         switch self {
+        case .analyticsConsent:
+            return "analyticsConsent"
         case .noServer:
             return "noServer"
         case .stopConfirm:
@@ -273,6 +276,11 @@ final class LaunchModel: NSObject, ObservableObject {
     func start() {
         guard !backupBlocksLaunch, !closingAfterStop else { return }
 
+        if JessiAnalytics.shared.needsConsent {
+            activeAlert = .analyticsConsent
+            return
+        }
+
         let heapMB = JessiSettings.shared().maxHeapMB
         if heapMB == 51925 {
             activeAlert = .mspj("oh fuck! please dont bypass MSPJ!!!")
@@ -312,6 +320,11 @@ final class LaunchModel: NSObject, ObservableObject {
         }
 
         startAfterJITCheck()
+    }
+
+    func answerAnalyticsPrompt(_ enabled: Bool) {
+        JessiAnalytics.shared.setEnabled(enabled)
+        DispatchQueue.main.async { [weak self] in self?.start() }
     }
 
     private func startAfterJITCheck() {
@@ -572,6 +585,7 @@ extension LaunchModel: JessiServerServiceDelegate {
             self.isRunning = isRunning
             RelaySession.shared.setServerRunning(isRunning, serverRoot: self.propertiesManager?.serverRoot)
             self.updateServerTunnels(isRunning)
+            JessiAnalytics.shared.serverChanged(running: isRunning, eaglercraft: self.isHostingEaglercraft)
             if !isRunning {
                 UIApplication.shared.isIdleTimerDisabled = false
                 if let directory = stoppedServerDirectory {
@@ -1344,6 +1358,13 @@ struct LaunchView: View {
         }
         .hostedAlert(item: $model.activeAlert) { alert in
             switch alert {
+            case .analyticsConsent:
+                return Alert(
+                    title: Text("Do you wish to provide anonymous analytics data to the developers of JESSI?"),
+                    message: Text(JessiAnalytics.disclosure),
+                    primaryButton: .default(Text("Yes")) { model.answerAnalyticsPrompt(true) },
+                    secondaryButton: .cancel(Text("No")) { model.answerAnalyticsPrompt(false) }
+                )
             case .mspj(let message):
                 return Alert(
                     title: Text("Homosexuality Detected"),
@@ -1359,8 +1380,8 @@ struct LaunchView: View {
             case .stopConfirm:
                 return Alert(
                     title: Text("Stop server?"),
-                    message: Text("Stopping the server will close JESSI. Are you sure you want to stop it?"),
-                    primaryButton: .destructive(Text("Stop & Close")) {
+                    message: Text("Are you sure you want to stop the server?"),
+                    primaryButton: .destructive(Text("Stop")) {
                         model.stop(closeAppAfterward: true)
                     },
                     secondaryButton: .cancel(Text("Cancel"))
@@ -1369,7 +1390,7 @@ struct LaunchView: View {
                 if #available(iOS 17.4, *) {
                     return Alert(
                         title: Text("JIT Not Enabled"),
-                        message: Text("JIT is not enabled. The app may crash if you start the server. You can enable it from the JIT section in Settings."),
+                        message: Text("JIT is not enabled. The app may crash if you start the server."),
                         primaryButton: .default(Text("Open Settings")) {
                             tourManager.selectedTab = 2
                         },

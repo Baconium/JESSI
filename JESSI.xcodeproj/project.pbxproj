@@ -35,6 +35,7 @@
 		B1C0F700A1B2C3D4E5F60047 /* TunnelingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1C0F700A1B2C3D4E5F60023 /* TunnelingView.swift */; };
 		B1C0F700A1B2C3D4E5F60048 /* UniversalJIT26Extension.js in Resources */ = {isa = PBXBuildFile; fileRef = B1C0F700A1B2C3D4E5F60024 /* UniversalJIT26Extension.js */; };
 		B1C0F700A1B2C3D4E5F60049 /* DeviceNames.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1C0F700A1B2C3D4E5F60025 /* DeviceNames.swift */; };
+		C270E784FA23468A93DD6249 /* JessiAnalytics.swift in Sources */ = {isa = PBXBuildFile; fileRef = C270E784FA23468A93DD6225 /* JessiAnalytics.swift */; };
 		B1C0F700A1B2C3D4E5F60051 /* ServerProperties.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1C0F700A1B2C3D4E5F60050 /* ServerProperties.swift */; };
 		B1C0F700A1B2C3D4E5F60091 /* ResourcePacks.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1C0F700A1B2C3D4E5F60090 /* ResourcePacks.swift */; };
 		B1C0F700A1B2C3D4E5F60110 /* ZIPFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = B1C0F700A1B2C3D4E5F60100 /* ZIPFoundation */; };
@@ -189,6 +190,7 @@
 		B1C0F700A1B2C3D4E5F60023 /* TunnelingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TunnelingView.swift; sourceTree = "<group>"; };
 		B1C0F700A1B2C3D4E5F60024 /* UniversalJIT26Extension.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = UniversalJIT26Extension.js; sourceTree = "<group>"; };
 		B1C0F700A1B2C3D4E5F60025 /* DeviceNames.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceNames.swift; sourceTree = "<group>"; };
+		C270E784FA23468A93DD6225 /* JessiAnalytics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JessiAnalytics.swift; sourceTree = "<group>"; };
 		B1C0F700A1B2C3D4E5F60050 /* ServerProperties.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerProperties.swift; sourceTree = "<group>"; };
 		B1C0F700A1B2C3D4E5F60090 /* ResourcePacks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResourcePacks.swift; sourceTree = "<group>"; };
 		B1C0F700A1B2C3D4E5F60281 /* JITEnabler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JITEnabler.swift; sourceTree = "<group>"; };
@@ -345,6 +347,7 @@
 			children = (
 				B1C0F700A1B2C3D4E5F60004 /* Bridging.h */,
 				B1C0F700A1B2C3D4E5F60025 /* DeviceNames.swift */,
+				C270E784FA23468A93DD6225 /* JessiAnalytics.swift */,
 				B1C0F700A1B2C3D4E5F60703 /* EaglercraftSupport.swift */,
 				B1C0F700A1B2C3D4E5F60005 /* CreateServerView.swift */,
 				B1C0F700A1B2C3D4E5F60006 /* DoneToolbarTextField.swift */,
@@ -647,6 +650,7 @@
 				B1C0F700A1B2C3D4E5F6003F /* JessiSettings.m in Sources */,
 				B1C0F700A1B2C3D4E5F60035 /* JessiJITCheck.m in Sources */,
 				B1C0F700A1B2C3D4E5F60049 /* DeviceNames.swift in Sources */,
+				C270E784FA23468A93DD6249 /* JessiAnalytics.swift in Sources */,
 				B1C0F700A1B2C3D4E5F60032 /* CreateServerView.swift in Sources */,
 				B1C0F700A1B2C3D4E5F60713 /* EaglercraftSupport.swift in Sources */,
 				B1C0F700A1B2C3D4E5F60731 /* JessiChildProcess.swift in Sources */,

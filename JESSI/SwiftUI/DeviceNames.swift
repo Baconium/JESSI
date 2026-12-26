@@ -3,6 +3,15 @@
 import Foundation
 
 enum JessiDeviceMarketingNames {
+    static let current: String = {
+        var info = utsname()
+        uname(&info)
+        let identifier = withUnsafeBytes(of: &info.machine) {
+            String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self)
+        }
+        return marketingName(for: identifier) ?? identifier
+    }()
+
     static func marketingName(for modelIdentifier: String) -> String? {
         marketingNameByModelIdentifier[modelIdentifier]
     }

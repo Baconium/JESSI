@@ -1087,6 +1087,7 @@ struct SettingsView: View {
     }
 
     @EnvironmentObject var tourManager: TourManager
+    @ObservedObject private var analytics = JessiAnalytics.shared
     @StateObject private var model = SettingsModel()
     @StateObject private var tunnelingmodel = TunnelingModel()
     @StateObject private var playitmodel = PlayitModel()
@@ -1202,21 +1203,6 @@ struct SettingsView: View {
     private func refreshkeepaliveauthstat() { // thank you for this incredible function rooootdeveloper, incredibly useful
         keepaliveauthstat = keepalivemgr.shared.authstat
     }
-
-    private func currentDeviceModelIdentifier() -> String {
-        var systemInfo = utsname()
-        uname(&systemInfo)
-
-        let mirror = Mirror(reflecting: systemInfo.machine)
-
-        return mirror.children.reduce(into: "") { identifier, element in
-            guard let value = element.value as? Int8, value != 0 else {
-                return
-            }
-
-            identifier.append(Character(UnicodeScalar(UInt8(value))))
-    }
-}
 
     private func fetchPublicIPIfNeeded(force: Bool = false) {
         if isFetchingPublicIP { return }
@@ -1943,11 +1929,6 @@ struct SettingsView: View {
                     ))
                     .normalizedSeparator()
                 }
-
-                HStack(spacing: 12) {
-                    CurseForgeField(model: model)
-                        .frame(maxWidth: 420)
-                }
                 
                 Toggle("Use G1 instead of Serial GC", isOn: Binding(
                     get: { model.useG1 },
@@ -1956,6 +1937,17 @@ struct SettingsView: View {
                         JessiSettings.setUseG1(value, forJavaVersion: model.javaVersion)
                     }
                 ))
+
+                Toggle("Share anonymous analytics", isOn: Binding(
+                    get: { analytics.enabled },
+                    set: { analytics.setEnabled($0) }
+                ))
+                .normalizedSeparator()
+
+                HStack(spacing: 12) {
+                    CurseForgeField(model: model)
+                        .frame(maxWidth: 420)
+                }
                 .normalizedSeparator()
 
                 HStack(spacing: 12) {
@@ -2045,8 +2037,7 @@ struct SettingsView: View {
                 HStack {
                     Text("Device Model")
                     Spacer()
-                    Text(JessiDeviceMarketingNames.marketingName(for: currentDeviceModelIdentifier())
-                         ?? currentDeviceModelIdentifier())
+                    Text(JessiDeviceMarketingNames.current)
                         .foregroundColor(infostatuscolor())
                 }
                 .normalizedSeparator()
