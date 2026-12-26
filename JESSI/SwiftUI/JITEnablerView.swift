@@ -91,7 +91,6 @@ struct JITSettingsSection: View {
                 .foregroundColor(.red)
         } else if !enabler.hasPairingFile {
             Text("Import your pairing file and connect a loopback VPN.")
-        }
         } else {
             Text("Connect a loopback vpn first!")
         }
